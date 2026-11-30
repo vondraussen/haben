@@ -24,6 +24,20 @@ async function vergebeneNummern(tx: Tx, rolle: PersonenkontoRolle): Promise<Set<
   return new Set(rows.map((r) => Number(r.nr)));
 }
 
+/**
+ * Kontakt außer `contactId`, der die Nummer trägt, früher trug oder mit ihr exportiert wurde; null = frei. Dieselben
+ * Quellen wie `vergebeneNummern`, für eine einzelne Nummer, etwa aus einem Umzug.
+ */
+export async function personenkontoBelegtVon(tx: Tx, rolle: PersonenkontoRolle, nr: number, contactId: string): Promise<string | null> {
+  const column = sql.raw(COLUMN[rolle]);
+  const [row] = await tx.execute<{ name: string }>(sql`
+    select c.name from contacts c where c.id <> ${contactId} and (c.${column} = ${nr}
+      or exists (select 1 from contact_versions v where v.contact_id = c.id and (v.data->>${COLUMN[rolle]})::int = ${nr})
+      or exists (select 1 from datev_personenkonten p where p.contact_id = c.id and p.rolle = ${rolle} and p.nummer = ${nr}))
+    limit 1`);
+  return row?.name ?? null;
+}
+
 /** Nummer je Kontakt und Rolle (Schlüssel personenkontoKey): die vorhandene, sonst eine neu vergebene */
 export async function vergibPersonenkonten(actor: string, wanted: readonly { contactId: string; rolle: PersonenkontoRolle }[]): Promise<Map<string, number>> {
   return withActor(actor, async (tx) => {

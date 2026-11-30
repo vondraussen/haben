@@ -147,7 +147,17 @@ Bei gleichnamigen verknüpften Kontakten und bei **Erneut abrufen** ergänzt Hab
 
 `Contact.customerNumber` wird bei neu angelegten Kontakten mit Kundenrolle zur **Kundennummer**, also auch bei Partnern, Interessenten und unklaren Kategorien. Es ist kein DATEV-Personenkonto. Die eigene Nummer eines Lieferanten in sevDesk wird weder als Kundennummer noch als **Lieferantennummer** übernommen: Letztere kann in Haben deine Nummer beim Lieferanten bezeichnen.
 
-**Debitor und Kreditor** (DATEV-Personenkonten) holt Haben aus `GET /AccountingContact` und setzt sie an den übernommenen Kontakt, damit ein [DATEV-Export](auswertungen.md#datev-export-für-die-steuerberatung) aus Haben dieselben Personenkonten nennt wie der alte Stand bei der Steuerberatung ([#472](https://github.com/Speicherstadt/haben/issues/472)). Die Bereiche sind in SKR03 und SKR04 gleich: Debitoren 10000 bis 69999, Kreditoren 70000 bis 99999. Haben setzt eine Nummer nur, wenn der Kontakt noch keine hat, sie im Bereich liegt und kein anderer Kontakt sie trägt, früher trug oder mit ihr exportiert wurde. Sonst bleibt alles, wie es ist, und der Abruf nennt den Kontakt mit dem Grund; trage die Nummer dann unter **Kontakte** selbst ein. Nummern gelöschter Kontakte nennt sevDesk ohne Kontakt; Haben zählt sie nur und hält sie nicht frei. Vergibt Haben später selbst Nummern, prüfe beim ersten DATEV-Export, ob eine davon in sevDesk schon einem gelöschten Kontakt gehörte.
+**Debitor und Kreditor** (DATEV-Personenkonten) holt Haben aus `GET /AccountingContact` und setzt sie an den übernommenen Kontakt, damit der DATEV-Export aus Haben mit [Personenkonten](auswertungen.md#personenkonten) dieselben Nummern nennt wie der alte Stand bei der Steuerberatung ([#472](https://github.com/Speicherstadt/haben/issues/472)). Die Bereiche stehen unter [Kontakte](kontakte.md) und gelten in SKR03 und SKR04 gleich. Haben setzt eine Nummer nur, wenn
+
+- der Kontakt noch keine hat,
+- sie im Bereich liegt und
+- kein anderer Kontakt sie trägt, früher trug oder mit ihr exportiert wurde.
+
+Sonst bleibt alles, wie es ist, und der Abruf nennt Kontakt und Grund:
+
+- **Der Kontakt hat schon eine andere Nummer:** Entscheide unter **Kontakte**, welche gilt.
+- **Die Nummer gehört in Haben einem anderen Kontakt oder liegt außerhalb des Bereichs:** Haben nimmt sie auch im Formular nicht an. Kläre mit der Steuerberatung, welche Nummer der Kontakt bekommt.
+- **Nummern gelöschter Kontakte:** sevDesk nennt sie ohne Kontakt, nur mit dem Namen. Haben hält sie nicht frei und nennt sie im Abruf; vergibt Haben später eine davon neu, kläre das mit der Steuerberatung.
 
 ### Wie sevDesk-Belege abgebildet werden
 

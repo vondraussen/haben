@@ -66,4 +66,4 @@ export {
 } from "./anlagen.ts";
 export { sevAccountCategory, type SevAccountCategory, type SevAccountNumbers } from "./kategorie.ts";
 export { mapSevBankumsaetze, sevBankKontoArt, SEV_UMSATZ_STATUS, type SevBankKontoArt, type SevBankumsatz } from "./bankumsaetze.ts";
-export { mapSevPersonenkonten, type SevPersonenkonto } from "./personenkonten.ts";
+export { mapSevPersonenkonten, type SevPersonenkonto, type SevPersonenkontoOhneKontakt } from "./personenkonten.ts";

@@ -137,7 +137,7 @@ export {
 } from "./layouts.ts";
 export { layoutOverview, layoutSource, listLayouts } from "./layout-liste.ts";
 export { CustomerNumberError, customerNumbering, saveCustomerNumbering } from "./customer-numbers.ts";
-export { personenkontoKey, vergibPersonenkonten } from "./personenkonten-vergabe.ts";
+export { personenkontoBelegtVon, personenkontoKey, vergibPersonenkonten } from "./personenkonten-vergabe.ts";
 export { PlanTemplateError, planTemplatesProblem, savePlanTemplates } from "./plan-templates.ts";
 export {
   addMandateFile,

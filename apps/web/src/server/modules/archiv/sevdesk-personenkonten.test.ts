@@ -13,7 +13,15 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Personenkonten (Postgres)", () => {
   let status = 200;
   // Zusätzliche Einträge nach der Fixture (je Rolle zählt die erste Nummer eines Kontakts)
   let weitere: object[] = [];
-  const eintraege = () => [...accountingFixture.objects, ...weitere];
+  // Dazu ein Eintrag zu einem Kontakt, den Haben nicht übernimmt (etwa ein Ansprechpartner)
+  const ansprechpartner = {
+    id: "499",
+    objectName: "AccountingContact",
+    contact: { id: "999", objectName: "Contact" },
+    debitorNumber: "10099",
+    creditorNumber: null,
+  };
+  const eintraege = () => [...accountingFixture.objects, ansprechpartner, ...weitere];
   // In der Fixture heißen alle Kontakte <anon>; der Abruf verknüpft über den Namen, deshalb hier je einer
   const kontakte = contactFixture.objects.map((c) => ({ ...c, name: `Kontakt ${c.id}` }));
 
@@ -71,7 +79,10 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Personenkonten (Postgres)", () => {
       { sevdesk_id: "304", debitor_nr: null, kreditor_nr: 70009 },
     ]);
     const latest = (await sevdesk.latestSevdeskImport())!;
-    expect(latest.progress.sevdeskPersonenkonten).toEqual({ uebernommen: 2, vorhanden: 0, abweichend: 2, ohneKontakt: 2 });
+    expect(latest.progress.sevdeskPersonenkonten).toEqual({ uebernommen: 2, vorhanden: 0, abweichend: 2, ohneKontakt: 2, nichtInHaben: 1 });
+    expect(latest.progress.failed.find((f) => f.lexofficeId === "personenkonten/geloescht")?.message).toBe(
+      "In sevDesk an gelöschten Kontakten, in Haben nicht freigehalten: 70003 (<anon>), 70004 (<anon>). Vergibt Haben eine davon neu, prüfe das mit der Steuerberatung.",
+    );
     const hinweise = latest.progress.failed.filter((f) => f.lexofficeId.startsWith("personenkonto/")).map((f) => f.message);
     expect(hinweise).toEqual([
       "Debitor 10002 aus sevDesk nicht übernommen: Die Nummer gehört in Haben zu Bestandskunde.",

@@ -21,8 +21,11 @@ describe("Personenkonten aus GET /AccountingContact (Version 1.0)", () => {
     ]);
   });
 
-  it("zählt Einträge gelöschter Kontakte nur", () => {
-    expect(ohneKontakt).toBe(2);
+  it("nennt Einträge gelöschter Kontakte mit Name und Nummer", () => {
+    expect(ohneKontakt).toEqual([
+      { name: "<anon>", debitor: null, kreditor: 70003 },
+      { name: "<anon>", debitor: null, kreditor: 70004 },
+    ]);
   });
 
   it("führt mehrere Einträge eines Kontakts zusammen und ignoriert leere und unlesbare Nummern", () => {

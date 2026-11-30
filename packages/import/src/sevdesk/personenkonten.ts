@@ -13,6 +13,13 @@ export interface SevPersonenkonto {
   kreditor: number | null;
 }
 
+/** Eintrag zu einem in sevDesk gelöschten Kontakt: nur noch der Name */
+export interface SevPersonenkontoOhneKontakt {
+  name: string | null;
+  debitor: number | null;
+  kreditor: number | null;
+}
+
 /** Nummer aus Text oder Zahl; nur ganze positive Zahlen, sonst keine */
 function nummer(value: string | number | null | undefined): number | null {
   if (value == null) return null;
@@ -21,19 +28,19 @@ function nummer(value: string | number | null | undefined): number | null {
 }
 
 /**
- * Nummern je Kontakt. Einträge ohne Kontakt (gelöschte Kontakte) zählen nur als `ohneKontakt`; ein Kontakt mit mehreren
+ * Nummern je Kontakt. Einträge ohne Kontakt (gelöschte Kontakte) stehen unter `ohneKontakt`; ein Kontakt mit mehreren
  * Einträgen behält je Rolle die erste Nummer.
  */
-export function mapSevPersonenkonten(entries: Iterable<SevAccountingContact>): { konten: SevPersonenkonto[]; ohneKontakt: number } {
+export function mapSevPersonenkonten(entries: Iterable<SevAccountingContact>): { konten: SevPersonenkonto[]; ohneKontakt: SevPersonenkontoOhneKontakt[] } {
   const byContact = new Map<string, SevPersonenkonto>();
-  let ohneKontakt = 0;
+  const ohneKontakt: SevPersonenkontoOhneKontakt[] = [];
   for (const e of entries) {
     const sevdeskId = e.contact?.id == null || e.contact.id === "" ? null : String(e.contact.id);
     const debitor = nummer(e.debitorNumber);
     const kreditor = nummer(e.creditorNumber);
     if (debitor === null && kreditor === null) continue;
     if (!sevdeskId) {
-      ohneKontakt += 1;
+      ohneKontakt.push({ name: e.contactName?.trim() || null, debitor, kreditor });
       continue;
     }
     const known = byContact.get(sevdeskId);

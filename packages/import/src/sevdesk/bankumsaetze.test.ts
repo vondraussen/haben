@@ -49,6 +49,15 @@ describe("Bankumsätze aus GET /CheckAccountTransaction (Version 1.0)", () => {
     expect(zeilen.find((z) => z.externalId === "7108")!.date).toBe("2024-12-30");
   });
 
+  it("nimmt den Buchungstag (entryDate) und hält die Wertstellung (valueDate) daneben", () => {
+    // Im Echtkonto lag entryDate ein bis vier Tage nach valueDate; die OpenAPI beschreibt beide Felder widersprüchlich
+    const [z] = mapSevBankumsaetze(
+      [{ ...umsaetze[0]!, entryDate: "2025-04-30T00:00:00+02:00", valueDate: "2025-05-01T00:00:00+02:00", feeAmount: "-1.5" }],
+      konten,
+    );
+    expect(z).toMatchObject({ date: "2025-04-30", valueDate: "2025-05-01", fee: -150 });
+  });
+
   it("lässt eine Gegen-IBAN ohne gültige Prüfziffer leer, eine gültige bleibt", () => {
     expect(zeilen.every((z) => z.counterpartyIban === null)).toBe(true);
     const [mitIban] = mapSevBankumsaetze([{ ...umsaetze[0]!, payeePayerAcctNo: "DE89 3704 0044 0532 0130 00" }], konten);

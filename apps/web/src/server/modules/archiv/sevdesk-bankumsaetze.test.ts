@@ -46,6 +46,14 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Bankumsätze (Postgres)", () => {
   const archived = () => sql<{ external_id: string; amount: number; status: string; transfer_id: string | null }[]>`
     select external_id, amount, status, transfer_id from legacy_bank_transactions order by external_id`;
 
+  it("meldet nichts, wenn sevDesk den Endpunkt nicht kennt (404), wie bei den Einzelzahlungen", async () => {
+    transactionsStatus = 404;
+    await sevdesk.startSevdeskImport("test-user", { wait: true });
+    const latest = (await sevdesk.latestSevdeskImport())!;
+    expect(latest.progress.failed.map((f) => f.number)).not.toContain("Bankumsätze");
+    transactionsStatus = 200;
+  });
+
   it("meldet einen fehlgeschlagenen Abruf der Umsätze und bricht den Umzug nicht ab", async () => {
     transactionsStatus = 500;
     await sevdesk.startSevdeskImport("test-user", { wait: true });
@@ -65,6 +73,16 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Bankumsätze (Postgres)", () => {
     const [raw] = await sql<{ raw: unknown }[]>`select raw from legacy_bank_transactions where external_id = '7102'`;
     expect(raw!.raw).toEqual(transactionFixture.objects.find((t) => t.id === "7102"));
     expect((await sevdesk.latestSevdeskImport())!.progress.sevdeskBank).toEqual({ imported: rows.length, known: 0, accounts: 5 });
+  });
+
+  it("nennt im Jahresarchiv Buchungstag, Wertstellung und Gebühr", async () => {
+    const file = (await exportBank.legacyBankFile(2025))!;
+    const [kopf, ...zeilen] = new TextDecoder()
+      .decode(file.content as Uint8Array)
+      .replace(/^\uFEFF/, "")
+      .split("\r\n");
+    expect(kopf).toMatch(/^Buchungstag;Wertstellung;.*;Betrag;Gebühr;Währung;/);
+    expect(zeilen.find((z) => z.includes(";7110;"))).toMatch(/;-1,00;EUR;/);
   });
 
   it("legt bei einem zweiten Abruf keinen Umsatz doppelt an", async () => {
@@ -108,10 +126,22 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Bankumsätze (Postgres)", () => {
     }
 
     const nachher = await ids(2025);
-    for (const weg of ["7101", "7102", "7115", "7117", "7118", "7110"]) expect(nachher).not.toContain(weg);
+    for (const weg of ["7101", "7102", "7115", "7117", "7118"]) expect(nachher).not.toContain(weg);
     // Die Lücke zwischen Mai und November führt Haben nicht: Juli und August bleiben aus sevDesk, ebenso der 02.11.
     for (const bleibt of ["7105", "7103", "7106", "7107", "7111"]) expect(nachher).toContain(bleibt);
-    expect(nachher).toHaveLength(vorher.length - 6);
+    // Ein einzelner Umsatz ohne Zeitraum führt den Tag nicht: Umsätze vom Vormittag fehlten sonst in beiden Teilen
+    expect(nachher).toContain("7110");
+    expect(nachher).toHaveLength(vorher.length - 5);
+
+    // PayPal mit Zeitraum: genau ein PayPal-Konto auf jeder Seite, dann gilt Haben für den November
+    await sql`insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped, period_from, period_to)
+      values (${paypal!.id}, 'paypal-november', ${"4".repeat(64)}, 'paypal-csv', 0, 0, '2025-11-01', '2025-11-30')`;
+    expect(await ids(2025)).not.toEqual(expect.arrayContaining(["7110"]));
+    expect(await ids(2025)).not.toContain("7111");
+    // Zwei PayPal-Konten in Haben: welches zu sevDesk gehört, ist unklar, die Zeilen bleiben
+    await sql`insert into bank_accounts (name, purpose, provider, ledger_index) values ('PayPal 2', 'zahlungsdienstleister', 'paypal', 2)`;
+    expect(await ids(2025)).toEqual(expect.arrayContaining(["7110", "7111"]));
+
     // Ein ausgeschlossenes Konto führt Haben nicht: dann zählen wieder die Umsätze aus sevDesk
     await sql`update bank_accounts set excluded_at = now() where id = ${bank!.id}`;
     expect(await ids(2025)).toEqual(expect.arrayContaining(["7101", "7102", "7115"]));

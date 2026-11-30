@@ -141,7 +141,9 @@ const MASSENABRUF_AB = 10;
  * Massenabruf, etwa weil er danach angelegt wurde, fragt der Lauf ihn einzeln ab.
  */
 function positionenQuelle(client: SevdeskClient, offen: Listed[]) {
-  const anzahl = (kind: Listed["kind"]) => offen.filter((i) => i.kind === kind).length;
+  const offenJeArt = new Map<Listed["kind"], number>();
+  for (const i of offen) offenJeArt.set(i.kind, (offenJeArt.get(i.kind) ?? 0) + 1);
+  const anzahl = (kind: Listed["kind"]) => offenJeArt.get(kind) ?? 0;
   const vorab = new Map<string, Promise<Map<string, unknown[]> | null>>();
   const massen = <P>(kind: Listed["kind"], laden: () => Promise<Map<string, P[]>>, einzeln: (id: string) => Promise<P[]>) => {
     return async (id: string): Promise<P[]> => {

@@ -134,7 +134,7 @@ Debitoren und Kreditoren aus Version 1.0: Je Kontakt höchstens ein Eintrag in `
 
 Tags aus Version 1.0: `objectType` war bei allen Tags leer, zugeordnet waren fast nur Belege, vereinzelt Kontakte. Eigene Kontaktfelder hatte das Konto keine.
 
-Positionen aus Version 1.0 (30.11.2026): Der Massenabruf (`GET /InvoicePos`, `/OrderPos`, `/CreditNotePos`, `/VoucherPos`) lieferte für jede Rechnung, jeden Auftrag und jede Gutschrift und für eine Stichprobe der Belege dieselben Positionen in derselben Reihenfolge wie der Abruf je Beleg, jedes Feld gleich. `GET /InvoicePos` enthält zusätzlich die Positionen der Vorlagen wiederkehrender Rechnungen (`invoiceType` WKR). Statt einer Anfrage je Beleg genügt so eine je 100 Positionen.
+Positionen aus Version 1.0 (30.11.2026): Der Massenabruf (`GET /InvoicePos`, `/OrderPos`, `/CreditNotePos`, `/VoucherPos`) lieferte für jede Rechnung, jeden Auftrag und jede Gutschrift und für eine Stichprobe der Belege dieselben Positionen in derselben Reihenfolge wie der Abruf je Beleg, jedes Feld gleich. `GET /InvoicePos` enthält zusätzlich die Positionen der Vorlagen wiederkehrender Rechnungen (`invoiceType` WKR). Statt einer Anfrage je Beleg genügt so eine je 100 Positionen. Nicht belegt ist die Reihenfolge bei Positionen, die in sevDesk nachträglich umsortiert wurden: Im Konto gab es keine.
 
 DATEV-Export über die API (30.11.2026, `datev-exportauftrag.json`):
 

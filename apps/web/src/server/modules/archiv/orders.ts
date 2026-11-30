@@ -16,8 +16,10 @@ export function isImportableOrder(order: SevOrder): order is SevOrder & { orderT
   return Object.hasOwn(ORDER_KINDS, order.orderType ?? "") && [100, 200, 300, 500, 750, 1000].includes(Number(order.status));
 }
 
-/** Nur Metadaten-Endpunkte: getPdf kann laut OpenAPI den Quellvorgang verändern. */
-/** `loadPositions` liefert die Positionen, im Umzug aus dem Massenabruf; ohne sie je Auftrag über die API */
+/**
+ * Nur Metadaten-Endpunkte: getPdf kann laut OpenAPI den Quellvorgang verändern. `loadPositions` liefert die Positionen, im
+ * Umzug aus dem Massenabruf; ohne sie je Auftrag über die API.
+ */
 export async function importOrder(
   actor: string,
   importId: string,

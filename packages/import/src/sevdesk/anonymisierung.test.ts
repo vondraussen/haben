@@ -76,7 +76,6 @@ const FELDER: Record<string, Set<string>> = {
       "comment",
       "text",
       "headText",
-      "filename",
       "iban",
       "bankAccount",
       "bankNumber",
@@ -101,6 +100,8 @@ const FELDER: Record<string, Set<string>> = {
   payeePayerAcctNo: mit("DE00000000000000000000"),
   payeePayerBankCode: mit("XXXXDEXX"),
   primaNotaNo: mit("0"),
+  // Name der ZIP-Datei aus dem DATEV-Exportauftrag; Berater und Mandant durch 1 ersetzt
+  filename: mit("BITTE-ENTPACKEN_Buchungsstapel_und_Belegbilder_11111_1111_20251001_bis_20251031.zip"),
   entryText: mit("SEPA Gutschrift (EinzelbuchungHaben)"),
 };
 

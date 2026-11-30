@@ -151,6 +151,38 @@ describe.skipIf(!testDatabaseUrl)("Anfangsbestand der Bankkonten aus sevDesk (Po
     expect(await modul.eroeffnungAusSevdesk()).toBeNull();
     await sql`update company set rechtsform = 'gmbh'`;
   });
+
+  it("wird unsicher, wenn dem Archiv Umsätze fehlen: Stand aus sevDesk beim Abruf ungleich der Summe im Archiv", async () => {
+    const setze = (balance: number) =>
+      sql.begin(async (tx) => {
+        await tx`set local session_replication_role = replica`;
+        await tx`update sevdesk_check_account_balances set balance = ${balance} where check_account_id = '605'`;
+      });
+    await setze(12345);
+    try {
+      const k605 = (await modul.anfangsbestaende(STICHTAG)).find((a) => a.bankAccountId === konto605)!;
+      expect(k605.gruende).toContainEqual(expect.stringContaining("Im Archiv fehlen Umsätze"));
+      expect(k605.ergebnis).toBe("unsicher");
+    } finally {
+      await setze(10000);
+    }
+  });
+
+  it("schlägt ein privates Konto nicht für die Eröffnung der GmbH vor", async () => {
+    await sql`update company set kontenrahmen = 'SKR03', rechtsform = 'gmbh'`;
+    await sql`update bank_accounts set purpose = 'privat' where id = ${konto605}`;
+    try {
+      await modul.entscheideAnfangsbestand("test-user", { bankAccountId: konto605, stichtag: STICHTAG, art: "confirmed", betrag: 10000, gesehen: 10000 });
+      const vorschlag = (await modul.eroeffnungAusSevdesk())!;
+      const [k601] = await sql<{ amount: number }[]>`select amount from bank_opening_balances where bank_account_id = ${konto601} order by created_at desc limit 1`;
+      // Das Geld auf dem privaten Konto gehört nicht der Gesellschaft: nicht auf 1200, auch nicht als offen
+      expect(vorschlag.zeilen).toEqual([{ konto: "1200", bezeichnung: "Konto 3000", betrag: k601!.amount }]);
+      expect(vorschlag.offen).toEqual([]);
+    } finally {
+      await sql`update bank_accounts set purpose = 'geschaeft' where id = ${konto605}`;
+    }
+  });
+
   it("schlägt nichts vor, wenn zu dem Tag schon eine Eröffnung steht", async () => {
     await sql`update company set kontenrahmen = 'SKR03', rechtsform = 'gmbh'`;
     const { createManualEntry } = await import("../buchhaltung/index.ts");

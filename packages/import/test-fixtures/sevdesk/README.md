@@ -46,6 +46,7 @@ Nur `buchhaltung-1.0/`:
 - `tag.json`, `tag-relation.json`: vier Tags aus `GET /Tag` (einer ohne Zuordnung) und fünf Zuordnungen aus `GET /TagRelation` an Belege und einen Kontakt. `tag-relation-embed-fehler.json`: `GET /TagRelation?embed=tag,object` bricht mit 404 ab, wenn ein zugeordneter Beleg gelöscht ist.
 - `textparser-platzhalter.json`: `GET /Textparser/fetchDictionaryEntriesByType` für jeden Wert von `objectName`, auch mit `Email` und `subObjectName`; unverändert, die Antwort enthält nur Platzhalter.
 - `contact-custom-field-leer.json`: `GET /ContactCustomField` und `GET /ContactCustomFieldSetting` aus einem Konto ohne eigene Kontaktfelder.
+- `positionen-massenabruf.json`: Positionen je Beleg aus dem Einzelabruf (`GET /Invoice/{id}/getPositions`, `GET /Order/{id}/getPositions`, `GET /CreditNotePos` mit Filter auf die Gutschrift) und aus dem Massenabruf (`GET /InvoicePos`, `GET /OrderPos`, `GET /CreditNotePos` ohne Filter), Feld für Feld gleich; dazu eine Position einer Vorlage wiederkehrender Rechnungen, die nur der Massenabruf liefert. Namen und Texte `<anon>`, Menge 1, Beträge 100 netto mit dem echten Steuersatz.
 - `dateistand.json`: woran sich der Dateistand eines Belegs erkennen lässt ([#345](https://github.com/Speicherstadt/haben/issues/345)), nur Metadaten ohne Dateiinhalt: Beleg mit `document` und dazu `GET /Document/{id}`, Beleg ohne `document` und ohne `origin`, fertige Rechnung mit ihrem Eintrag aus `GET /Document` (`baseObject` zeigt auf die Rechnung), Rechnungsentwurf ohne Eintrag, ein Eintrag aus `GET /Document` ohne Bezug, die leere Antwort von `GET /Document` mit `object[objectName]=Voucher` und der Fehler von `GET /Voucher/{id}/getDocuments`.
 
 Nur `buchhaltung-2.0/`:
@@ -131,6 +132,10 @@ Bankumsätze aus Version 1.0 (30.11.2026, nur GET): `GET /CheckAccountTransactio
 Debitoren und Kreditoren aus Version 1.0: Je Kontakt höchstens ein Eintrag in `GET /AccountingContact`, nie Debitor- und Kreditornummer zugleich. Debitoren fünfstellig ab 10000, vereinzelt auch ab 70000; Kreditoren fünfstellig ab 70000. Ein Teil der Einträge hat keinen `contact` mehr, nur `contactName`; zu ihnen gibt es in `GET /Contact` keinen Kontakt.
 
 Tags aus Version 1.0: `objectType` war bei allen Tags leer, zugeordnet waren fast nur Belege, vereinzelt Kontakte. Eigene Kontaktfelder hatte das Konto keine.
+
+Positionen aus Version 1.0 (30.11.2026): Der Massenabruf (`GET /InvoicePos`, `/OrderPos`, `/CreditNotePos`, je 100 Positionen eine Anfrage) lieferte für jede Rechnung, jeden Auftrag und jede Gutschrift dieselben Positionen wie der Abruf je Beleg, jedes Feld gleich. `GET /InvoicePos` enthält zusätzlich die Positionen der Vorlagen wiederkehrender Rechnungen (`invoiceType` WKR). Statt einer Anfrage je Beleg genügt so eine je 100 Positionen.
+
+DATEV-Export über die API (30.11.2026): `GET /Export/createDatevCsvZipExportJob` antwortet mit 500 „Function createDatevCsvZipExportJob was called with wrong HTTP Type“, obwohl die OpenAPI GET nennt; Belege, Rechnungen, Gutschriften und Bankumsätze waren danach unverändert. Der Parameter gegen das Festschreiben heißt dort `enshrineDocuments`, beim veralteten `GET /Export/datevCSV` `enshrine`.
 
 Nur als Befund festgehalten, ohne Datei:
 

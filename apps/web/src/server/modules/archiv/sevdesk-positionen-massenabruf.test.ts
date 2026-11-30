@@ -1,7 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
-import { sevdeskFakeFetch } from "./test-sevdesk-api.ts";
+import { json, sevdeskFakeFetch } from "./test-sevdesk-api.ts";
 
 // #472: Positionen im Massenabruf statt je Beleg; inhaltlich gleich, ein fehlender Beleg kommt einzeln
 describe.skipIf(!testDatabaseUrl)("sevDesk-Positionen im Massenabruf (Postgres)", () => {
@@ -25,6 +25,8 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Positionen im Massenabruf (Postgres)"
   const position = (n: number) => ({ id: String(5000 + n), objectName: "InvoicePos", invoice: { id: String(9000 + n), objectName: "Invoice" }, taxRate: "19", sumNet: "100", sumTax: "19", sumGross: "119" });
   // Zwölf Rechnungen; der Massenabruf kennt die zwölfte nicht, etwa weil sie danach angelegt wurde
   const rechnungen = Array.from({ length: 12 }, (_, i) => rechnung(i + 1));
+  // Scheitert der Massenabruf (etwa ein 500 auf einer Seite), antworten die Abrufe je Beleg weiter
+  let massenabrufScheitert = false;
 
   beforeAll(async () => {
     sql = await setupTestDb();
@@ -43,8 +45,10 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Positionen im Massenabruf (Postgres)"
           fetch: sevdeskFakeFetch(({ path, list }) => {
             calls.push(path);
             if (path === "/Invoice") return list(rechnungen);
+            if (path === "/InvoicePos" && massenabrufScheitert) return json({ error: { message: "Serverfehler" } }, 500);
             if (path === "/InvoicePos") return list(Array.from({ length: 11 }, (_, i) => position(i + 1)));
-            if (path === "/Invoice/9012/getPositions") return list([position(12)]);
+            const einzeln = /^\/Invoice\/(\d+)\/getPositions$/.exec(path);
+            if (einzeln) return list([position(Number(einzeln[1]) - 9000)]);
           }),
         }),
     );
@@ -71,5 +75,17 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Positionen im Massenabruf (Postgres)"
     await sevdesk.startSevdeskImport("test-user", { wait: true });
     expect(calls).not.toContain("/InvoicePos");
     expect(calls).toContain("/Invoice/9013/getPositions");
+  });
+
+  it("übernimmt die Rechnungen je Beleg, wenn der Massenabruf scheitert, wie ohne Massenabruf", async () => {
+    calls.length = 0;
+    massenabrufScheitert = true;
+    rechnungen.push(...Array.from({ length: 12 }, (_, i) => rechnung(i + 14)));
+    await sevdesk.startSevdeskImport("test-user", { wait: true });
+    expect(calls).toContain("/InvoicePos");
+    const rows = await sql<{ lexoffice_id: string; raw: { positions: { id: string }[] } }[]>`
+      select lexoffice_id, raw from lexoffice_vouchers where source = 'sevdesk' and lexoffice_id >= 'invoice/9014' order by lexoffice_id`;
+    expect(rows.map((r) => r.lexoffice_id)).toEqual(Array.from({ length: 12 }, (_, i) => `invoice/${9014 + i}`));
+    for (const r of rows) expect(r.raw.positions.map((p) => p.id)).toEqual([String(5000 + Number(r.lexoffice_id.split("/")[1]) - 9000)]);
   });
 });

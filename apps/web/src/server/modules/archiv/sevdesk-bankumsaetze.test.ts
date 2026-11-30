@@ -73,6 +73,12 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Bankumsätze (Postgres)", () => {
     expect((await sevdesk.latestSevdeskImport())!.progress.sevdeskBank).toMatchObject({ imported: 0, known: transactionFixture.objects.length });
   });
 
+  it("bietet ein Jahr, aus dem nur Bankumsätze aus sevDesk stammen, im Jahresexport an", async () => {
+    // 7108 und die beiden Umsätze vom 09.10.2024 sind die einzigen Daten aus 2024
+    const exporter = await import("./export.ts");
+    expect(await exporter.exportYears(new Date("2026-10-02T10:00:00Z"))).toContain(2024);
+  });
+
   it("sperrt die Archivzeilen gegen Ändern, Löschen und Leeren", async () => {
     await expect(sql`update legacy_bank_transactions set amount = 1 where external_id = '7102'`).rejects.toThrow();
     await expect(sql`delete from legacy_bank_transactions where external_id = '7102'`).rejects.toThrow();

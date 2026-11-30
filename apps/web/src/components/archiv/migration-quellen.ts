@@ -43,7 +43,7 @@ export const SOURCES = {
     importHelp:
       "Holt alle Kontakte, Rechnungen, Gutschriften und Belege mit ihren PDFs bzw. Belegdateien. Angebote, Auftragsbestätigungen und Lieferscheine werden zusätzlich als Archivkopien übernommen. Auftrags-PDFs werden nur bei frisch bestätigter Buchhaltungsversion 1.0 oder 2.0 automatisch abgerufen; bei unbekannter Version können sie manuell ergänzt werden. Du kannst die Seite währenddessen verlassen.",
     exportsHelp:
-      "Die API liefert keine Buchungen und keine Bankumsätze. Lade deshalb je Geschäftsjahr den DATEV-Export (Buchungsstapel, CSV) aus sevDesk hoch, dazu den Datenexport für die Betriebsprüfung (GoBD, als „IDEA-Export“ ablegen), die ELSTER-Übertragungsprotokolle und die Kontoauszüge der Bank als PDF.",
+      "Die API liefert keine Buchungen; die Bankumsätze holt Schritt 2 nur ins Archiv. Lade deshalb je Geschäftsjahr den DATEV-Export (Buchungsstapel, CSV) aus sevDesk hoch, dazu den Datenexport für die Betriebsprüfung (GoBD, als „IDEA-Export“ ablegen), die ELSTER-Übertragungsprotokolle und die Kontoauszüge der Bank als PDF.",
     save: saveSevdeskToken,
     remove: removeSevdeskToken,
     cancel: cancelSevdeskImport,

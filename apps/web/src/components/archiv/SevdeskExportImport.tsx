@@ -129,7 +129,7 @@ export function SevdeskExportImport({ initial, api }: { initial: Run | null; api
           analysis
             ? [
                 { label: "Jahr", value: analysis.years.join(", ") || "–" },
-                { label: "Belege", value: String(analysis.vouchers - analysis.inApiYears) },
+                { label: "Belege", value: String(analysis.nurStapel ? 0 : analysis.vouchers - analysis.inApiYears) },
                 { label: "Belegbilder", value: String(analysis.withFile) },
               ]
             : []
@@ -208,7 +208,8 @@ function Facts({ analysis }: { analysis: Analysis }) {
             {s.other ? ` (${s.other})` : ""}
           </li>
         ))}
-        {analysis.inApiYears > 0 && (
+        {analysis.nurStapel && <li>Über die API geholt, ohne Belegbilder: Belege legt Haben hier nicht an, die kommen aus Schritt 2.</li>}
+        {!analysis.nurStapel && analysis.inApiYears > 0 && (
           <li>
             {analysis.inApiYears} Belege in {analysis.apiYears.join(", ")} nicht übernommen: Für diese Jahre gibt es Belege aus der API.
           </li>

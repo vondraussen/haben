@@ -114,7 +114,7 @@ async function analysisOf(bytes: Uint8Array, filename: string, exp: SevExport): 
  * Prüft den Upload und legt ihn zum Starten in den Speicher. Wirft SevdeskExportError mit dem Grund, wenn die Datei
  * nicht der Export von sevDesk ist; dann ist nichts angelegt.
  */
-export async function analyseSevdeskExport(bytes: Uint8Array, filename: string): Promise<SevdeskExportProgress> {
+export async function analyseSevdeskExport(bytes: Uint8Array, filename: string, options: { nurStapel?: boolean } = {}): Promise<SevdeskExportProgress> {
   // Ein abgelehnter Upload darf den vorigen nicht startbar lassen: „Übernehmen“ nähme sonst die falsche Datei
   staged = null;
   if (bytes.byteLength === 0) throw new SevdeskExportError("Die Datei ist leer.");
@@ -125,7 +125,7 @@ export async function analyseSevdeskExport(bytes: Uint8Array, filename: string):
   if (result.export.vouchers.length === 0 && result.export.stacks.every((s) => s.stack.bookings.length === 0)) {
     throw new SevdeskExportError("Der Export enthält keine Buchungen.");
   }
-  const analysis = await analysisOf(bytes, filename, result.export);
+  const analysis = { ...(await analysisOf(bytes, filename, result.export)), ...(options.nurStapel ? { nurStapel: true } : {}) };
   staged = { filename, bytes, export: result.export, analysis };
   return analysis;
 }

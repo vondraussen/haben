@@ -3860,6 +3860,8 @@ export type SevdeskExportProgress = {
   apiYears: number[];
   /** Belege in diesen Jahren */
   inApiYears: number;
+  /** Über die API geholt, ohne Belegbilder: nur ZIP-Datei und Buchungsstapel, keine Belege (#472) */
+  nurStapel?: boolean;
   /** ZIP liegt schon im Archiv (gleiche Prüfsumme) */
   zipArchived: boolean;
   /** Stapel des Exports: schon im Archiv (gleiche Prüfsumme), Zeitraum schon von einem anderen Stapel belegt, oder neu */

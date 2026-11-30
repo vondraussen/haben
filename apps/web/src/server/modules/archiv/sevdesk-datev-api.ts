@@ -7,7 +7,7 @@ import { sevdeskClient } from "./sevdesk-zugang.ts";
  * DATEV-Export aus sevDesk über die API (#472), als Option neben dem Hochladen von Hand. Der Auftrag ist der einzige
  * Schreibaufruf an sevDesk (POST, nie festschreiben, siehe client.ts); Fortschritt und Download sind GET. Die ZIP-Datei
  * geht danach denselben Weg wie ein Upload: prüfen (analyseSevdeskExport), dann auf Knopfdruck übernehmen. Ohne
- * Belegbilder, die holt der Abruf je Beleg; Belege aus Jahren mit API-Belegen übernimmt der Lauf ohnehin nicht.
+ * Belegbilder: Der Lauf legt deshalb keine Belege an, nur ZIP-Datei und Buchungsstapel; die Belege holt Schritt 2.
  */
 
 /** Wie oft und in welchem Abstand Haben den Fortschritt abfragt, bevor es aufgibt (etwa fünf Minuten) */
@@ -44,7 +44,7 @@ export async function holeSevdeskDatevExport(year: number, optionen: DatevApiOpt
     if (!fertig) throw new SevdeskExportError(`Der Export ist nach fünf Minuten nicht fertig. Versuche es später noch einmal oder: ${HAND}`);
     const info = await client.datevExportDownloadInfo(jobId);
     const bytes = await client.datevExportDownload(info.link);
-    return await analyseSevdeskExport(bytes, info.filename ?? `sevdesk-datev-${year}.zip`);
+    return await analyseSevdeskExport(bytes, info.filename ?? `sevdesk-datev-${year}.zip`, { nurStapel: true });
   } catch (error) {
     if (error instanceof SevdeskExportError) throw error;
     throw new SevdeskExportError(`Der Export ließ sich nicht abholen: ${grund(error)} ${HAND}`);

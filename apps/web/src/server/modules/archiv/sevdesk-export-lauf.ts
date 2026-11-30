@@ -56,7 +56,8 @@ export async function runSevdeskExportImport(
   for (const voucher of exp.vouchers) {
     if (cancelled()) throw new Error("Abgebrochen.");
     const archive = archiveVoucherOf(exp, voucher);
-    if (apiYears.has(Number(voucher.date.slice(0, 4)))) {
+    // Über die API geholt (ohne Belegbilder): Belege kommen aus Schritt 2, hier nur ZIP und Stapel
+    if (result.nurStapel || apiYears.has(Number(voucher.date.slice(0, 4)))) {
       progress.skipped += 1;
       continue;
     }

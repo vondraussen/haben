@@ -231,11 +231,13 @@ export async function eroeffnungAusSevdesk(): Promise<EroeffnungAusSevdesk | nul
   const zeilen = new Map<string, { konto: string; bezeichnung: string; betrag: Cents }>();
   const offen: string[] = [];
   for (const a of bestaende) {
+    const konto = konten.get(a.bankAccountId)!;
+    // Das Geld auf einem privaten Konto gehört nicht der Gesellschaft (privatKontoPosting): kein Bankbestand der Eröffnung
+    if (konto.purpose === "privat") continue;
     if (!a.entscheidung) {
       offen.push(a.name);
       continue;
     }
-    const konto = konten.get(a.bankAccountId)!;
     const nummer =
       konto.purpose === "zahlungsdienstleister" && konto.ledgerIndex
         ? paymentProviderAccount(company.kontenrahmen, konto.ledgerIndex)

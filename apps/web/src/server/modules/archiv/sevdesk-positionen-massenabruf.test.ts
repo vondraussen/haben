@@ -22,7 +22,15 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Positionen im Massenabruf (Postgres)"
     sumGross: "119",
     taxType: "default",
   });
-  const position = (n: number) => ({ id: String(5000 + n), objectName: "InvoicePos", invoice: { id: String(9000 + n), objectName: "Invoice" }, taxRate: "19", sumNet: "100", sumTax: "19", sumGross: "119" });
+  const position = (n: number) => ({
+    id: String(5000 + n),
+    objectName: "InvoicePos",
+    invoice: { id: String(9000 + n), objectName: "Invoice" },
+    taxRate: "19",
+    sumNet: "100",
+    sumTax: "19",
+    sumGross: "119",
+  });
   // Zwölf Rechnungen; der Massenabruf kennt die zwölfte nicht, etwa weil sie danach angelegt wurde
   const rechnungen = Array.from({ length: 12 }, (_, i) => rechnung(i + 1));
   // Scheitert der Massenabruf (etwa ein 500 auf einer Seite), antworten die Abrufe je Beleg weiter

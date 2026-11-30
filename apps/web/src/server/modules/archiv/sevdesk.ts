@@ -147,7 +147,11 @@ function positionenQuelle(client: SevdeskClient, offen: Listed[]) {
     return async (id: string): Promise<P[]> => {
       if (anzahl(kind) < MASSENABRUF_AB) return einzeln(id);
       // Scheitert der Massenabruf, fragt der Lauf je Beleg wie ohne ihn; Token- und Abbruchfehler kommen dort wieder
-      if (!vorab.has(kind)) vorab.set(kind, (laden() as Promise<Map<string, unknown[]>>).catch(() => null));
+      if (!vorab.has(kind))
+        vorab.set(
+          kind,
+          (laden() as Promise<Map<string, unknown[]>>).catch(() => null),
+        );
       const alle = (await vorab.get(kind)!) as Map<string, P[]> | null;
       return alle?.get(id) ?? einzeln(id);
     };

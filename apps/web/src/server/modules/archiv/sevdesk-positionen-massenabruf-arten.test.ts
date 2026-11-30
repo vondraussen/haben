@@ -11,10 +11,50 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Positionen im Massenabruf je Belegart
   let sevdesk: typeof import("./sevdesk.ts");
   const ids = Array.from({ length: 10 }, (_, i) => String(700 + i));
   const betrag = { sumNet: "100", sumTax: "19", sumGross: "119" };
-  const rechnungen = ids.map((id) => ({ id, objectName: "Invoice", invoiceNumber: `RE-${id}`, invoiceDate: "2025-03-01T00:00:00+01:00", status: "200", invoiceType: "RE", currency: "EUR", taxType: "default", ...betrag }));
-  const gutschriften = ids.map((id) => ({ id, objectName: "CreditNote", creditNoteNumber: `GS-${id}`, creditNoteDate: "2025-03-01T00:00:00+01:00", status: "200", currency: "EUR", taxType: "default", ...betrag }));
-  const belege = ids.map((id) => ({ id, objectName: "Voucher", description: `B-${id}`, voucherDate: "2025-03-01T00:00:00+01:00", status: "100", voucherType: "VOU", creditDebit: "C", taxType: "default", currency: "EUR", ...betrag }));
-  const auftraege = ids.map((id) => ({ id, objectName: "Order", orderNumber: `AN-${id}`, orderDate: "2025-03-01", orderType: "AN", status: "200", address: "Kunde", currency: "EUR", ...betrag }));
+  const rechnungen = ids.map((id) => ({
+    id,
+    objectName: "Invoice",
+    invoiceNumber: `RE-${id}`,
+    invoiceDate: "2025-03-01T00:00:00+01:00",
+    status: "200",
+    invoiceType: "RE",
+    currency: "EUR",
+    taxType: "default",
+    ...betrag,
+  }));
+  const gutschriften = ids.map((id) => ({
+    id,
+    objectName: "CreditNote",
+    creditNoteNumber: `GS-${id}`,
+    creditNoteDate: "2025-03-01T00:00:00+01:00",
+    status: "200",
+    currency: "EUR",
+    taxType: "default",
+    ...betrag,
+  }));
+  const belege = ids.map((id) => ({
+    id,
+    objectName: "Voucher",
+    description: `B-${id}`,
+    voucherDate: "2025-03-01T00:00:00+01:00",
+    status: "100",
+    voucherType: "VOU",
+    creditDebit: "C",
+    taxType: "default",
+    currency: "EUR",
+    ...betrag,
+  }));
+  const auftraege = ids.map((id) => ({
+    id,
+    objectName: "Order",
+    orderNumber: `AN-${id}`,
+    orderDate: "2025-03-01",
+    orderType: "AN",
+    status: "200",
+    address: "Kunde",
+    currency: "EUR",
+    ...betrag,
+  }));
   // Massenabruf: eine Position je Beleg, Kennung mit der Art; je Beleg käme eine andere Position
   const pos = (art: string, feld: string, objectName: string) =>
     ids.map((id) => ({ id: `${art}-${id}`, objectName: `${objectName}Pos`, [feld]: { id, objectName }, taxRate: "19", ...betrag }));

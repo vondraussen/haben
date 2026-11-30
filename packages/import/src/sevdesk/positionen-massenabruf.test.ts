@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { SevdeskClient } from "./client.ts";
 
 type Beleg = { beleg: string; einzelabruf: Record<string, unknown>[]; massenabruf: Record<string, unknown>[] };
-const fixture = JSON.parse(
-  readFileSync(new URL("../../test-fixtures/sevdesk/buchhaltung-1.0/positionen-massenabruf.json", import.meta.url), "utf8"),
-) as Record<"Invoice" | "Order" | "CreditNote" | "Voucher", Beleg[]> & { vorlageNurImMassenabruf: Record<string, unknown> };
+const fixture = JSON.parse(readFileSync(new URL("../../test-fixtures/sevdesk/buchhaltung-1.0/positionen-massenabruf.json", import.meta.url), "utf8")) as Record<
+  "Invoice" | "Order" | "CreditNote" | "Voucher",
+  Beleg[]
+> & { vorlageNurImMassenabruf: Record<string, unknown> };
 
 function client(answer: (path: string, offset: number) => unknown[]) {
   const calls: string[] = [];
@@ -17,7 +18,9 @@ function client(answer: (path: string, offset: number) => unknown[]) {
       const url = new URL(String(input));
       const path = url.pathname.replace(/^\/api\/v1/, "");
       calls.push(`${path}?${url.searchParams.toString()}`);
-      return new Response(JSON.stringify({ objects: answer(path, Number(url.searchParams.get("offset"))) }), { headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ objects: answer(path, Number(url.searchParams.get("offset"))) }), {
+        headers: { "content-type": "application/json" },
+      });
     }) as typeof fetch,
   });
   return { c, calls };

@@ -1,4 +1,4 @@
-import { inCents, isKapitalgesellschaft } from "@haben/core";
+import { isKapitalgesellschaft } from "@haben/core";
 import { loadCompany } from "../modules/stammdaten/index.ts";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
@@ -51,7 +51,7 @@ import {
 } from "../modules/archiv/index.ts";
 import { FASTBILL_PLANS, fastbillConnectionStatus, fastbillReceiptsOverview, fastbillUsage, latestFastbillImport } from "../modules/archiv/index.ts";
 import { bbSummary, latestBuchhaltungsbutlerImport, MAX_BB_EXPORT_SIZE, previewBbExport, startBuchhaltungsbutlerImport } from "../modules/archiv/index.ts";
-import { anfangsbestaende, entscheideAnfangsbestand, latestSevdeskExportImport } from "../modules/archiv/index.ts";
+import { anfangsbestaende, latestSevdeskExportImport } from "../modules/archiv/index.ts";
 import { latestWisoImport, MAX_WISO_CSV_SIZE, previewWisoCsv, startWisoImport, wisoSummary } from "../modules/archiv/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import { UserError } from "../errors.ts";
@@ -395,20 +395,3 @@ export const uploadOrderPdf = createServerFn({ method: "POST" })
       bytes: new Uint8Array(await data.file.arrayBuffer()),
     }),
   );
-
-/** Anfangsbestand eines Bankkontos aus sevDesk bestätigen oder selbst festlegen (#472); Nachtrag, keine Buchung */
-export const decideOpeningBalance = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    z.object({
-      bankAccountId: z.uuid(),
-      stichtag: stichtagSchema,
-      art: z.enum(["confirmed", "set"]),
-      betrag: inCents(z.number().int()),
-      gesehen: inCents(z.number().int()),
-      notiz: z.string().max(500).nullish(),
-    }),
-  )
-  .handler(async ({ data, context }) => {
-    await entscheideAnfangsbestand(context.user.id, data);
-  });

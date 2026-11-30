@@ -8,6 +8,7 @@ import {
   sevBookkeepingVersionSchema,
   sevCheckAccountSchema,
   sevCheckAccountTransactionLogSchema,
+  sevCheckAccountTransactionSchema,
   sevCommunicationWaySchema,
   sevContactAddressSchema,
   sevContactSchema,
@@ -28,6 +29,7 @@ import {
   type SevAccountingType,
   type SevAsset,
   type SevCheckAccount,
+  type SevCheckAccountTransaction,
   type SevCheckAccountTransactionLog,
   type SevCommunicationWay,
   type SevContact,
@@ -185,14 +187,23 @@ export class SevdeskClient {
     return data.objects[0]!;
   }
 
-  /**
-   * Alle Zuordnungen von Bankumsätzen zu Belegen, mit eingebettetem Umsatz. Ein Filter auf das Objekt (object[id])
-   * ignoriert V1, deshalb seitenweise alle und die Zuordnung in map.ts.
-   */
+  /** Zahlungskonten: Bank, Kasse, Zahlungsdienst; IBAN und Kontostand bleiben in der Antwort */
   checkAccounts(): AsyncGenerator<SevCheckAccount> {
     return this.#pages("/CheckAccount", {}, sevCheckAccountSchema);
   }
 
+  /**
+   * Alle Bankumsätze aller Zahlungskonten, auch die ohne Zuordnung zu einem Beleg (offen, privat, Umbuchung). Ohne Filter
+   * liefert sevDesk jeden Umsatz einmal (Version 1.0 belegt, test-fixtures/sevdesk).
+   */
+  checkAccountTransactions(): AsyncGenerator<SevCheckAccountTransaction> {
+    return this.#pages("/CheckAccountTransaction", {}, sevCheckAccountTransactionSchema);
+  }
+
+  /**
+   * Alle Zuordnungen von Bankumsätzen zu Belegen, mit eingebettetem Umsatz. Ein Filter auf das Objekt (object[id])
+   * ignoriert V1, deshalb seitenweise alle und die Zuordnung in map.ts.
+   */
   checkAccountTransactionLogs(): AsyncGenerator<SevCheckAccountTransactionLog> {
     return this.#pages("/CheckAccountTransactionLog", { embed: "checkAccountTransaction" }, sevCheckAccountTransactionLogSchema);
   }

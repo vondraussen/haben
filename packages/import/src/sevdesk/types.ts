@@ -278,7 +278,7 @@ export type SevAsset = z.infer<typeof sevAssetSchema>;
 // ---------------------------------------------------------------- Zahlungen
 
 /** Zahlungskonto (Bank, Kasse, Zahlungsdienst) */
-export const sevCheckAccountSchema = z.looseObject({ id, objectName: str, name: str, type: str, currency: str });
+export const sevCheckAccountSchema = z.looseObject({ id, objectName: str, name: str, type: str, currency: str, iban: str, bankServer: str });
 export type SevCheckAccount = z.infer<typeof sevCheckAccountSchema>;
 
 /** Bankumsatz, eingebettet in CheckAccountTransactionLog (embed=checkAccountTransaction) */
@@ -291,7 +291,18 @@ export const sevCheckAccountTransactionSchema = z.looseObject({
   checkAccount: ref,
   status: numeric,
   deletedAt: str,
+  /** Ab hier nur in GET /CheckAccountTransaction ausgewertet (test-fixtures/sevdesk, Version 1.0) */
+  feeAmount: numeric,
+  paymtPurpose: str,
+  payeePayerName: str,
+  payeePayerAcctNo: numeric,
+  /** Kennung beim Bankabruf (finAPI, PayPal); je Konto eindeutig, bei Kassen leer */
+  externalId: numeric,
+  /** Umbuchung zwischen zwei eigenen Konten: der Umsatz auf der Gegenseite */
+  sourceTransaction: ref,
+  targetTransaction: ref,
 });
+export type SevCheckAccountTransaction = z.infer<typeof sevCheckAccountTransactionSchema>;
 
 /**
  * Zuordnung eines Bankumsatzes zu einem Beleg (Rechnung, Gutschrift, Beleg) mit dem zugeordneten Betrag. Ein geteilter

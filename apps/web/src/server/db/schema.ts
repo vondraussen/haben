@@ -3919,6 +3919,8 @@ export type LexofficeImportProgress = {
   sevdeskArticles?: { imported: number; linked: number; known: number };
   /** sevDesk: Dateistand der Belege dieses Laufs nach den Zuständen in legacy_file_states (#345) */
   sevdeskFiles?: { ohneDatei: number; abrufFehlgeschlagen: number; anhangFehlt: number; nachgeladen: number };
+  /** sevDesk: Bankumsätze aller Konten ins Archiv (legacy_bank_transactions), neu und schon früher abgerufen (#472) */
+  sevdeskBank?: { imported: number; known: number; accounts: number };
 };
 
 /** Abrufe über die API; der Fortschritt wird während des Laufs fortgeschrieben. */
@@ -4209,6 +4211,41 @@ export const legacyVoucherPayments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("legacy_voucher_payments_source_external").on(t.source, t.externalId), index("legacy_voucher_payments_voucher").on(t.voucherId)],
+);
+
+/**
+ * Bankumsätze der bisherigen Buchhaltung (sevDesk: GET /CheckAccountTransaction), alle Konten, auch ohne Zuordnung zu einem
+ * Beleg. Nur Archiv: keine Buchung und kein Umsatz im Bankabgleich (#472). Nur anhängen; jeder Umsatz kommt einmal an, ein
+ * späterer Abruf ergänzt nur neue.
+ */
+export const legacyBankTransactions = pgTable(
+  "legacy_bank_transactions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    importId: uuid("import_id")
+      .notNull()
+      .references(() => lexofficeImports.id),
+    source: text("source", { enum: LEGACY_SOURCES }).notNull(),
+    /** Kennung des Umsatzes in der Quelle */
+    externalId: text("external_id").notNull(),
+    accountId: text("account_id").notNull(),
+    accountName: text("account_name"),
+    /** Eigene IBAN, normalisiert; leer bei Kasse und Zahlungsdienst */
+    accountIban: text("account_iban"),
+    accountKind: text("account_kind", { enum: ["bank", "paypal", "offline"] }).notNull(),
+    currency: text("currency").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    amount: integer("amount").$type<Cents>().notNull(),
+    status: text("status").notNull(),
+    counterpartyName: text("counterparty_name"),
+    counterpartyIban: text("counterparty_iban"),
+    purpose: text("purpose"),
+    /** Umbuchung zwischen zwei eigenen Konten: Kennung des Umsatzes auf der Gegenseite */
+    transferId: text("transfer_id"),
+    raw: jsonb("raw").$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("legacy_bank_transactions_source_external").on(t.source, t.externalId), index("legacy_bank_transactions_date").on(t.date)],
 );
 
 /**

@@ -6,6 +6,7 @@ import { loadFile } from "../../storage.ts";
 import { effectiveAmount, effectiveContactName, effectiveDirection, effectivePayment, effectiveTaxes, effectiveType } from "../auswertungen/index.ts";
 import { csv, type CsvValue, json, money } from "./csv.ts";
 import { FILE_STATE_LABELS, FILE_STATUS_LABELS, fileStatesForYear, latestFileStates, legacyFileStatus } from "./dateistand.ts";
+import { legacyBankFile } from "./export-legacy-bank.ts";
 import { EXTENSIONS, safeName, uniquePath } from "./export-paths.ts";
 import type { ArchiveFile } from "./export-zip.ts";
 import { groupBy } from "./group-by.ts";
@@ -97,11 +98,11 @@ export async function* orderFiles(year: number, problems: string[]): AsyncGenera
   }
 }
 
-/** Übernommene Belege aus Lexoffice, sevDesk und den anderen Quellen samt Dateistand, Zahlungen, DATEV-Stapel und Originalen */
+/** Übernommene Belege aus Lexoffice, sevDesk und den anderen Quellen samt Dateistand, Zahlungen, Bankumsätzen, DATEV-Stapel und Originalen */
 export async function* legacyFiles(year: number, problems: string[]): AsyncGenerator<ArchiveFile> {
   const usedPaths = new Set<string>();
   yield* voucherArchiveFiles(year, problems, usedPaths);
-  for (const file of [fileStatesFile, paymentsFile, datevBookingsFile]) {
+  for (const file of [fileStatesFile, paymentsFile, legacyBankFile, datevBookingsFile]) {
     const content = await file(year);
     if (content) yield content;
   }

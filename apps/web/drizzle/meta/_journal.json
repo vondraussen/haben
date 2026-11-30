@@ -2661,6 +2661,20 @@
       "when": 1796074597211,
       "tag": "0379_authenticator_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 380,
+      "version": "7",
+      "when": 1796077590667,
+      "tag": "0380_sevdesk_bankumsaetze",
+      "breakpoints": true
+    },
+    {
+      "idx": 381,
+      "version": "7",
+      "when": 1796077606034,
+      "tag": "0381_sevdesk_bankumsaetze_trigger",
+      "breakpoints": true
     }
   ]
 }

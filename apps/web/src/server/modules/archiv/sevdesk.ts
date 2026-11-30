@@ -31,6 +31,7 @@ import { importSevdeskAccountingTypes } from "./sevdesk-kontoart-abruf.ts";
 import { importSevdeskArchiveOnly } from "./sevdesk-nur-archiv.ts";
 import { importSevdeskRecurringVouchers } from "./sevdesk-dauerbelege.ts";
 import { importSevdeskPayments } from "./sevdesk-payments.ts";
+import { importSevdeskBankTransactions } from "./sevdesk-bankumsaetze.ts";
 import { checkSevdeskFiles, fetchSevdeskFiles, recordSevdeskFinding } from "./sevdesk-dateien.ts";
 import { importSevdeskTemplateFiles } from "./sevdesk-vorlagen-dateien.ts";
 import { importSevdeskRecurringInvoices } from "./sevdesk-vorlagen.ts";
@@ -260,6 +261,8 @@ async function runImport(actor: string, importId: string, client: SevdeskClient,
   await save(true);
   // 6. Einzelzahlungen, auch für schon früher übernommene Belege (#343)
   await importSevdeskPayments(actor, importId, client, progress, signal);
+  // 6b. Alle Bankumsätze ins Archiv, auch ohne Zuordnung zu einem Beleg (#472)
+  await importSevdeskBankTransactions(actor, importId, client, progress, signal);
   // 7. Kontostamm der Buchungskonten von Gutschriften, ebenso für früher übernommene (#472)
   await importSevdeskAccountingTypes(actor, importId, client, progress, signal);
   // 8. Vorlagen wiederkehrender Rechnungen, pausiert (#472)

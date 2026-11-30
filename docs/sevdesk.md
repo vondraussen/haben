@@ -271,6 +271,12 @@ Bei **Ist-Versteuerung** sperrt Haben dann den monatlichen Altbestandsabgleich f
 
 **Reparatur früherer Abrufe:** Ein neuer Abruf ergänzt die Einzelzahlungen auch für schon archivierte Vorgänge, deren Zahlungen bisher zu einer verdichtet oder gar nicht belegt waren. Die Archivkopie bleibt unverändert; die Zahlungen sind eigene, unveränderliche Nachträge, und jede sevDesk-Zuordnung kommt nur einmal an. Weil die Kopie den Zahlungsstand vom Tag ihres Abrufs zeigt, rechnet Haben dafür nur Zuordnungen, die sevDesk bis dahin angelegt hatte; spätere Zuordnungen stehen im Jahresexport, erklären den Stand der Kopie aber nicht. Schlägt der Abruf der Zahlungen fehl, bleibt die Sperre bestehen und der Fortschritt nennt den Fehler. Bereits aktiv übernommene Posten korrigiert Haben nicht rückwirkend; ihre Buchungen sind versiegelt.
 
+### Bankumsätze
+
+Haben archiviert alle Bankumsätze aus sevDesk (`GET /CheckAccountTransaction`), aller Zahlungskonten und auch die, die keinem Vorgang zugeordnet sind: offene, private und Umbuchungen zwischen eigenen Konten ([#472](https://github.com/Speicherstadt/haben/issues/472)). Die Bankhistorie vor dem Wechsel ist damit vollständig, und offene Zahlungen am [Stichtag](lexoffice.md#stichtag) lassen sich gegen die Umsätze prüfen, etwa ein Zahlungseingang, den in sevDesk niemand zugeordnet hat. Haben bucht sie nicht und nimmt sie nicht in den Bankabgleich, wie den übrigen Altbestand. Jeder Umsatz kommt einmal an; ein neuer Abruf ergänzt nur neue, die Antwort von sevDesk bleibt unverändert gespeichert.
+
+Der Jahresexport enthält sie unter `lexoffice/bankumsaetze.csv`, ohne die Tage, die Haben selbst führt: Hat ein Konto in Haben mit derselben IBAN (bei PayPal das PayPal-Konto) an einem Tag oder früher schon Umsätze, steht dieser Tag nur unter `bank/` aus Haben. So steht kein Umsatz doppelt im Archiv, auch wenn die Bank den Verwendungszweck im Abruf anders schreibt als für sevDesk. Kasse und Konten ohne IBAN bleiben ganz aus sevDesk.
+
 #### Stornierte Rechnungen
 
 sevDesk führt eine stornierte Rechnung und ihre Stornorechnung beide als „bezahlt“, ohne Zahlung. Erkennbar ist das Paar an `invoiceType` `SR` und dem Verweis `origin` auf die Rechnung. Haben wertet beide dann als storniert: nichts offen, keine Sperre wegen fehlender Einzelzahlungen, und im Umsatz heben sie sich auf. Das gilt nur für den vollen Betrag, nur wenn zu beiden keine Zahlung besteht und nur bei genau einer Stornorechnung zur Rechnung; sonst bleibt der Stand unklar. Einen Zahlungstag (`payDate`) an der Stornorechnung zählt Haben nicht als Zahlung, wenn sie `paidAmount` 0 nennt: sevDesk setzt ihn beim Stornieren teils, ohne dass Geld floss ([#472](https://github.com/Speicherstadt/haben/issues/472)). Ebenso keine Zahlung ist eine Zuordnung über 0 € im Zahlungsverlauf (`amountPaid` 0), wie sevDesk sie beim Stornieren teils anlegt. An der stornierten Rechnung bleibt ein Zahlungstag ein Grund für „unklar“. Liegt das Storno nach dem [Stichtag](lexoffice.md#stichtag), war die Rechnung am Stichtag noch offen; sie erscheint dann gesperrt mit dem Grund „Storno nach dem Stichtag“. Auch das wertet Haben zur Laufzeit aus, frühere Abrufe sind damit abgedeckt. Die Aufteilung nach Steuersatz steht dagegen im Abruf: Hat eine früher abgerufene Stornorechnung mehrere Steuersätze und eine Rabattzeile, heben sich die Beträge nur in der Summe auf, nicht je Satz.
@@ -353,7 +359,7 @@ Ein neuer Abruf überspringt übernommene Vorlagen, auch wenn du sie in Haben ge
 
 ### Grenzen des aktuellen Imports
 
-- **Keine Buchungen und keine Bankumsätze.** Lade den DATEV-Export aus sevDesk hoch (Schritt 5).
+- **Keine Buchungen.** Lade den DATEV-Export aus sevDesk hoch (Schritt 5). Die Bankumsätze kommen ins Archiv, nicht in den Bankabgleich ([Bankumsätze](#bankumsätze)).
 - **Kategorien nur aus Buchungskonten mit Nummer.** Eigene Konten ohne Nummer und Konten aus Buchhaltungsversion 2.0 (`accountDatev`) bleiben „Sonstiges“; ändere übernommene Belege bei Bedarf in Haben. Sie zählen im Abgleich als Einnahme bzw. Ausgabe; ziehe darunter Privates, Darlehen, Umsatzsteuer an das Finanzamt und bei GmbH und UG Gesellschafter, Kapital und Steuern vom Einkommen selbst ab.
 - Entwürfe von Rechnungen, Gutschriften und Belegen bleiben ausgeschlossen.
 

@@ -1821,6 +1821,27 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.legacy_bank_transactions",
+      "name": "legacy_bank_transactions_append_only",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER legacy_bank_transactions_append_only BEFORE DELETE OR UPDATE ON public.legacy_bank_transactions FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+      "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.legacy_bank_transactions",
+      "name": "legacy_bank_transactions_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER legacy_bank_transactions_audit AFTER INSERT ON public.legacy_bank_transactions FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.legacy_bank_transactions",
+      "name": "legacy_bank_transactions_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER legacy_bank_transactions_no_truncate BEFORE TRUNCATE ON public.legacy_bank_transactions FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.legacy_dunning_files",
       "name": "legacy_dunning_files_append_only",
       "enabled": "O",
@@ -3610,8 +3631,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "04ff60348bd2ce739253e0c979a0a9cbfa96e02f7be4df1b47b9a775eec14c73",
-      "definitionHash": "71ae678324c7af3020c9eab232aebd4c167709b61640eb7d1f93e3581f5f48e8"
+      "sourceHash": "ae3758ef619044f1efac3e927f9495b501c22d74aabf68e523505827a2bb345b",
+      "definitionHash": "1df37245bd41a94a3161205bc967b432ccaef02ec2ef3d59198b3145f642f2d2"
     },
     {
       "name": "public.haben_bank_duplicate(umsatz_id uuid)",

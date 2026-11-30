@@ -3,6 +3,7 @@ import { parseContentDispositionFilename } from "../lexoffice/client.ts";
 import { backoff, parseRetryAfter, RETRY_STATUSES } from "../retry.ts";
 import {
   listSchema,
+  sevAccountingContactSchema,
   sevAccountingTypeSchema,
   sevAssetSchema,
   sevBookkeepingVersionSchema,
@@ -26,6 +27,7 @@ import {
   sevVatReportSchema,
   sevTaxSetSchema,
   sevVoucherSchema,
+  type SevAccountingContact,
   type SevAccountingType,
   type SevAsset,
   type SevCheckAccount,
@@ -130,6 +132,11 @@ export class SevdeskClient {
   /** Alle Kontakte, Organisationen und Personen (depth=1). */
   contacts(): AsyncGenerator<SevContact> {
     return this.#pages("/Contact", { depth: "1" }, sevContactSchema);
+  }
+
+  /** Debitor- und Kreditornummern der Kontakte (DATEV-Personenkonten), auch zu gelöschten Kontakten */
+  accountingContacts(): AsyncGenerator<SevAccountingContact> {
+    return this.#pages("/AccountingContact", {}, sevAccountingContactSchema);
   }
 
   /** Alle Adressen; mit dem Land samt ISO-Code. */

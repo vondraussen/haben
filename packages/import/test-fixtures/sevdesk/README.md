@@ -130,7 +130,7 @@ Bankumsätze aus Version 1.0 (30.11.2026, nur GET): `GET /CheckAccountTransactio
 
 `getBalanceAtDate` war bei jedem Konto gleich der Summe aller Umsätze bis zum Tag, gleich welcher Status, auch privat und offen; vor dem ersten Umsatz `"0"`. Das ist kein Kontostand der Bank, so auch die OpenAPI. `CheckAccount.balance` stimmte bei den meisten Konten mit der Summe überein; bei einem Bankkonto lag es darüber, bei Kassen wich es teils ab oder war leer.
 
-Debitoren und Kreditoren aus Version 1.0: Je Kontakt höchstens ein Eintrag in `GET /AccountingContact`, nie Debitor- und Kreditornummer zugleich. Debitoren fünfstellig ab 10000, vereinzelt auch ab 70000; Kreditoren fünfstellig ab 70000. Ein Teil der Einträge hat keinen `contact` mehr, nur `contactName`; zu ihnen gibt es in `GET /Contact` keinen Kontakt.
+Debitoren und Kreditoren aus Version 1.0: Je Kontakt höchstens ein Eintrag in `GET /AccountingContact`, nie Debitor- und Kreditornummer zugleich. Debitoren fünfstellig ab 10000, Kreditoren fünfstellig ab 70000; Debitornummern ab 70000 kamen nur bei Einträgen ohne Kontakt vor. Ein Teil der Einträge hat keinen `contact` mehr, nur `contactName`; zu ihnen gibt es in `GET /Contact` keinen Kontakt.
 
 Tags aus Version 1.0: `objectType` war bei allen Tags leer, zugeordnet waren fast nur Belege, vereinzelt Kontakte. Eigene Kontaktfelder hatte das Konto keine.
 

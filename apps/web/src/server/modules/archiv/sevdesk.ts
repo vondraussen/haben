@@ -32,6 +32,7 @@ import { importSevdeskArchiveOnly } from "./sevdesk-nur-archiv.ts";
 import { importSevdeskRecurringVouchers } from "./sevdesk-dauerbelege.ts";
 import { importSevdeskPayments } from "./sevdesk-payments.ts";
 import { importSevdeskBankTransactions } from "./sevdesk-bankumsaetze.ts";
+import { importSevdeskPersonenkonten } from "./sevdesk-personenkonten.ts";
 import { checkSevdeskFiles, fetchSevdeskFiles, recordSevdeskFinding } from "./sevdesk-dateien.ts";
 import { importSevdeskTemplateFiles } from "./sevdesk-vorlagen-dateien.ts";
 import { importSevdeskRecurringInvoices } from "./sevdesk-vorlagen.ts";
@@ -221,6 +222,8 @@ async function runImport(actor: string, importId: string, client: SevdeskClient,
   };
 
   await importSevdeskContacts(actor, client, progress, save);
+  // 1a. DATEV-Personenkonten der Kontakte (#472)
+  await importSevdeskPersonenkonten(actor, client, progress, signal);
 
   // 1b. Artikel (GET /Part) in den Artikelkatalog, verknüpft über die sevDesk-ID
   await importSevdeskArticles(actor, client, progress, signal);

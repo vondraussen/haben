@@ -3921,6 +3921,8 @@ export type LexofficeImportProgress = {
   sevdeskFiles?: { ohneDatei: number; abrufFehlgeschlagen: number; anhangFehlt: number; nachgeladen: number };
   /** sevDesk: Bankumsätze aller Konten ins Archiv (legacy_bank_transactions), neu und schon früher abgerufen (#472) */
   sevdeskBank?: { imported: number; known: number; accounts: number };
+  /** sevDesk: Debitor- und Kreditornummern an Kontakten, übernommen, schon gleich, nicht übernommen, zu gelöschten Kontakten (#472) */
+  sevdeskPersonenkonten?: { uebernommen: number; vorhanden: number; abweichend: number; ohneKontakt: number };
 };
 
 /** Abrufe über die API; der Fortschritt wird während des Laufs fortgeschrieben. */

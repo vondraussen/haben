@@ -275,6 +275,20 @@ export const sevAssetSchema = z.looseObject({
 });
 export type SevAsset = z.infer<typeof sevAssetSchema>;
 
+/**
+ * Debitor- bzw. Kreditornummer eines Kontakts (GET /AccountingContact). Je Kontakt höchstens ein Eintrag; ohne `contact`
+ * gehört er zu einem gelöschten Kontakt und nennt nur noch `contactName` (Version 1.0 belegt, test-fixtures/sevdesk).
+ */
+export const sevAccountingContactSchema = z.looseObject({
+  id,
+  objectName: str,
+  contact: ref,
+  contactName: str,
+  debitorNumber: numeric,
+  creditorNumber: numeric,
+});
+export type SevAccountingContact = z.infer<typeof sevAccountingContactSchema>;
+
 // ---------------------------------------------------------------- Zahlungen
 
 /** Zahlungskonto (Bank, Kasse, Zahlungsdienst) */

@@ -1,5 +1,6 @@
 export { SevdeskClient, SevdeskApiError, SEVDESK_DEFAULT_BASE_URL, type SevdeskClientOptions } from "./client.ts";
 export type {
+  SevAccountingContact,
   SevAccountingType,
   SevAsset,
   SevCheckAccount,
@@ -65,3 +66,4 @@ export {
 } from "./anlagen.ts";
 export { sevAccountCategory, type SevAccountCategory, type SevAccountNumbers } from "./kategorie.ts";
 export { mapSevBankumsaetze, sevBankKontoArt, SEV_UMSATZ_STATUS, type SevBankKontoArt, type SevBankumsatz } from "./bankumsaetze.ts";
+export { mapSevPersonenkonten, type SevPersonenkonto } from "./personenkonten.ts";

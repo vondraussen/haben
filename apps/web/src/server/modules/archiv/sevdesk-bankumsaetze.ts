@@ -40,6 +40,8 @@ export async function importSevdeskBankTransactions(
     progress.sevdeskBank = { imported, known: rows.length - imported, accounts: new Set(rows.map((r) => r.accountId)).size };
   } catch (error) {
     if (signal.aborted || (error instanceof SevdeskApiError && (error.status === 401 || error.status === 403))) throw error;
+    // Kennt sevDesk den Endpunkt nicht, fehlen die Umsätze wie bei den Einzelzahlungen still; das ist kein Fehler des Abrufs
+    if (error instanceof SevdeskApiError && error.status === 404) return;
     progress.failed.push({ lexofficeId: "bank", number: "Bankumsätze", message: `Bankumsätze nicht abgerufen: ${progressMessage(error)}` });
   }
 }

@@ -1,7 +1,7 @@
 import { isValidIban, type Cents } from "@haben/core";
 import { lexDate, lexToCents } from "../lexoffice/map.ts";
 import { normalizeIban, normalizeText } from "../text.ts";
-import { sevNumber } from "./map.ts";
+import { refId, sevNumber } from "./map.ts";
 import type { SevCheckAccount, SevCheckAccountTransaction } from "./types.ts";
 
 /*
@@ -30,8 +30,15 @@ export interface SevBankumsatz {
   accountIban: string | null;
   accountKind: SevBankKontoArt;
   currency: string;
-  /** Buchungstag (valueDate), Kalendertag wie geliefert */
+  /**
+   * Buchungstag bei der Bank (entryDate), Kalendertag wie geliefert. Die OpenAPI beschreibt valueDate und entryDate
+   * widersprüchlich; im Echtkonto lag entryDate ein bis vier Tage nach valueDate, und Haben führt Umsätze nach Buchungstag.
+   */
   date: string;
+  /** Wertstellung (valueDate); sevDesk ordnet Zahlungen mit diesem Tag zu (bookingDate im Log) */
+  valueDate: string | null;
+  /** Gebühr des Umsatzes, etwa bei PayPal; null ohne Angabe */
+  fee: Cents | null;
   amount: Cents;
   status: string;
   counterpartyName: string | null;
@@ -40,10 +47,6 @@ export interface SevBankumsatz {
   purpose: string | null;
   /** Umbuchung zwischen zwei eigenen Konten: Kennung des Umsatzes auf der Gegenseite */
   transferId: string | null;
-}
-
-function refId(ref: { id: string | number } | null | undefined): string | null {
-  return ref?.id == null || ref.id === "" ? null : String(ref.id);
 }
 
 function text(value: string | number | null | undefined): string | null {
@@ -67,7 +70,7 @@ export function mapSevBankumsaetze(transactions: Iterable<SevCheckAccountTransac
   for (const t of transactions) {
     const externalId = String(t.id);
     const accountId = refId(t.checkAccount);
-    const date = lexDate(t.valueDate) ?? lexDate(t.entryDate);
+    const date = lexDate(t.entryDate) ?? lexDate(t.valueDate);
     if (seen.has(externalId) || t.deletedAt || !accountId || !date) continue;
     seen.add(externalId);
     const account = byId.get(accountId);
@@ -80,6 +83,8 @@ export function mapSevBankumsaetze(transactions: Iterable<SevCheckAccountTransac
       accountKind: sevBankKontoArt(account),
       currency: (account?.currency ?? "EUR").toUpperCase(),
       date,
+      valueDate: lexDate(t.valueDate),
+      fee: t.feeAmount == null || t.feeAmount === "" ? null : lexToCents(sevNumber(t.feeAmount)),
       amount: lexToCents(sevNumber(t.amount)),
       status: String(t.status ?? ""),
       counterpartyName: text(t.payeePayerName),

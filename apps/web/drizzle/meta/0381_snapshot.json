@@ -1,6 +1,6 @@
 {
-  "id": "f36a145f-abf2-42ee-afe8-c36725a56ca9",
-  "prevId": "068a88a1-f60e-475c-8948-e30c2a259028",
+  "id": "0703e59a-b766-44fe-a7a9-a7798b815777",
+  "prevId": "9310f445-9537-47c8-9bee-4776368e2fce",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11878,11 +11878,23 @@
           "primaryKey": false,
           "notNull": true
         },
+        "value_date": {
+          "name": "value_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "amount": {
           "name": "amount",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "fee": {
+          "name": "fee",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",

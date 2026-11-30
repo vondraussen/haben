@@ -2665,14 +2665,14 @@
     {
       "idx": 380,
       "version": "7",
-      "when": 1796077590667,
+      "when": 1796081702595,
       "tag": "0380_sevdesk_bankumsaetze",
       "breakpoints": true
     },
     {
       "idx": 381,
       "version": "7",
-      "when": 1796077606034,
+      "when": 1796081704595,
       "tag": "0381_sevdesk_bankumsaetze_trigger",
       "breakpoints": true
     }

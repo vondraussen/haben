@@ -4234,8 +4234,13 @@ export const legacyBankTransactions = pgTable(
     accountIban: text("account_iban"),
     accountKind: text("account_kind", { enum: ["bank", "paypal", "offline"] }).notNull(),
     currency: text("currency").notNull(),
+    /** Buchungstag bei der Bank */
     date: date("date", { mode: "string" }).notNull(),
+    /** Wertstellung */
+    valueDate: date("value_date", { mode: "string" }),
     amount: integer("amount").$type<Cents>().notNull(),
+    /** Gebühr des Umsatzes, etwa bei PayPal */
+    fee: integer("fee").$type<Cents>(),
     status: text("status").notNull(),
     counterpartyName: text("counterparty_name"),
     counterpartyIban: text("counterparty_iban"),

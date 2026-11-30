@@ -298,9 +298,9 @@ export const sevCheckAccountTransactionSchema = z.looseObject({
   payeePayerAcctNo: numeric,
   /** Kennung beim Bankabruf (finAPI, PayPal); je Konto eindeutig, bei Kassen leer */
   externalId: numeric,
-  /** Umbuchung zwischen zwei eigenen Konten: der Umsatz auf der Gegenseite */
-  sourceTransaction: ref,
-  targetTransaction: ref,
+  /** Umbuchung zwischen zwei eigenen Konten: der Umsatz auf der Gegenseite; Kennung auch leer, damit der eingebettete Umsatz im Log nicht scheitert */
+  sourceTransaction: z.looseObject({ id: id.nullish(), objectName: str }).nullish(),
+  targetTransaction: z.looseObject({ id: id.nullish(), objectName: str }).nullish(),
 });
 export type SevCheckAccountTransaction = z.infer<typeof sevCheckAccountTransactionSchema>;
 

@@ -10,22 +10,44 @@ const l = schema.legacyBankTransactions;
 
 /**
  * Ein Umsatz der bisherigen Buchhaltung an einem Tag, den Haben für dasselbe Konto selbst führt: Er steht unter bank/ aus
- * Haben und kommt nicht ein zweites Mal ins Archiv (#472). Das Konto erkennt Haben an der IBAN, PayPal am
- * Zahlungsdienstleister. Haben führt einen Tag, wenn ein Kontoauszug oder Abruf ihn abdeckt (Zeitraum des Imports) oder
- * an ihm ein Umsatz in Haben steht. Verglichen wird tageweise, nicht Umsatz für Umsatz: Banken schreiben den
- * Verwendungszweck je Weg anders (docs/bank.md, Dubletten). Tage zwischen zwei Importen bleiben aus sevDesk.
+ * Haben und kommt nicht ein zweites Mal ins Archiv (#472). Haben führt einen Tag, wenn ihn der Zeitraum eines Kontoauszugs
+ * oder Abrufs abdeckt; ein einzelner Umsatz reicht nicht, denn dann fehlten die übrigen des Tages in beiden Teilen. Im
+ * Zweifel bleibt die Zeile drin: Ein fehlender Umsatz wiegt schwerer als ein doppelter. Verglichen wird nach Buchungstag
+ * und tageweise, nicht Umsatz für Umsatz, weil Banken den Verwendungszweck je Weg anders schreiben (docs/bank.md).
+ *
+ * Das Konto erkennt Haben an der IBAN. PayPal hat keine; dort gilt das PayPal-Konto nur, wenn es auf beiden Seiten genau
+ * eines gibt.
  */
 export const inHabenGefuehrt = sql<boolean>`exists (
   select 1 from bank_accounts a
+  join bank_imports i on i.bank_account_id = a.id and ${l.date} between i.period_from and i.period_to
   where a.excluded_at is null
-    and ((${l.accountIban} is not null and a.iban = ${l.accountIban}) or (${l.accountKind} = 'paypal' and a.provider = 'paypal'))
-    and (exists (select 1 from bank_imports i where i.bank_account_id = a.id and ${l.date} between i.period_from and i.period_to)
-      or exists (select 1 from bank_transactions t where t.bank_account_id = a.id and t.booking_date = ${l.date})))`;
+    and ((${l.accountIban} is not null and a.iban = ${l.accountIban})
+      or (${l.accountKind} = 'paypal' and a.provider = 'paypal'
+        and (select count(*) from bank_accounts p where p.provider = 'paypal' and p.excluded_at is null) = 1
+        and (select count(distinct o.account_id) from legacy_bank_transactions o where o.source = ${l.source} and o.account_kind = 'paypal') = 1)))`;
 
 /** Bankumsätze der bisherigen Buchhaltung im Jahr, ohne die Tage, die Haben selbst führt (`lexoffice/bankumsaetze.csv` wie die übrigen Dateien des Altbestands) */
 export async function legacyBankFile(year: number): Promise<ArchiveFile | null> {
   const rows = await db
-    .select()
+    .select({
+      date: l.date,
+      valueDate: l.valueDate,
+      accountName: l.accountName,
+      accountIban: l.accountIban,
+      amount: l.amount,
+      fee: l.fee,
+      currency: l.currency,
+      counterpartyName: l.counterpartyName,
+      counterpartyIban: l.counterpartyIban,
+      purpose: l.purpose,
+      status: l.status,
+      transferId: l.transferId,
+      externalId: l.externalId,
+      accountId: l.accountId,
+      source: l.source,
+      createdAt: l.createdAt,
+    })
     .from(l)
     .where(and(between(l.date, yearStart(year), yearEnd(year)), sql`not ${inHabenGefuehrt}`))
     .orderBy(asc(l.accountId), asc(l.date), asc(l.externalId));
@@ -34,10 +56,12 @@ export async function legacyBankFile(year: number): Promise<ArchiveFile | null> 
     path: "lexoffice/bankumsaetze.csv",
     content: csv(
       [
-        "Datum",
+        "Buchungstag",
+        "Wertstellung",
         "Konto",
         "IBAN",
         "Betrag",
+        "Gebühr",
         "Währung",
         "Gegenseite",
         "Gegen-IBAN",
@@ -51,9 +75,11 @@ export async function legacyBankFile(year: number): Promise<ArchiveFile | null> 
       ],
       rows.map((r) => [
         r.date,
+        r.valueDate ?? "",
         r.accountName ?? "",
         r.accountIban ?? "",
         money(r.amount),
+        r.fee === null ? "" : money(r.fee),
         r.currency,
         r.counterpartyName ?? "",
         r.counterpartyIban ?? "",

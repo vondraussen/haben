@@ -142,13 +142,14 @@ const MASSENABRUF_AB = 10;
  */
 function positionenQuelle(client: SevdeskClient, offen: Listed[]) {
   const anzahl = (kind: Listed["kind"]) => offen.filter((i) => i.kind === kind).length;
-  const vorab = new Map<string, Promise<Map<string, unknown[]>>>();
+  const vorab = new Map<string, Promise<Map<string, unknown[]> | null>>();
   const massen = <P>(kind: Listed["kind"], laden: () => Promise<Map<string, P[]>>, einzeln: (id: string) => Promise<P[]>) => {
     return async (id: string): Promise<P[]> => {
       if (anzahl(kind) < MASSENABRUF_AB) return einzeln(id);
-      if (!vorab.has(kind)) vorab.set(kind, laden() as Promise<Map<string, unknown[]>>);
-      const alle = (await vorab.get(kind)!) as Map<string, P[]>;
-      return alle.get(id) ?? einzeln(id);
+      // Scheitert der Massenabruf, fragt der Lauf je Beleg wie ohne ihn; Token- und Abbruchfehler kommen dort wieder
+      if (!vorab.has(kind)) vorab.set(kind, (laden() as Promise<Map<string, unknown[]>>).catch(() => null));
+      const alle = (await vorab.get(kind)!) as Map<string, P[]> | null;
+      return alle?.get(id) ?? einzeln(id);
     };
   };
   return {

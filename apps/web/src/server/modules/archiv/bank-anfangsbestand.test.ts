@@ -174,7 +174,9 @@ describe.skipIf(!testDatabaseUrl)("Anfangsbestand der Bankkonten aus sevDesk (Po
     try {
       await modul.entscheideAnfangsbestand("test-user", { bankAccountId: konto605, stichtag: STICHTAG, art: "confirmed", betrag: 10000, gesehen: 10000 });
       const vorschlag = (await modul.eroeffnungAusSevdesk())!;
-      const [k601] = await sql<{ amount: number }[]>`select amount from bank_opening_balances where bank_account_id = ${konto601} order by created_at desc limit 1`;
+      const [k601] = await sql<
+        { amount: number }[]
+      >`select amount from bank_opening_balances where bank_account_id = ${konto601} order by created_at desc limit 1`;
       // Das Geld auf dem privaten Konto gehört nicht der Gesellschaft: nicht auf 1200, auch nicht als offen
       expect(vorschlag.zeilen).toEqual([{ konto: "1200", bezeichnung: "Konto 3000", betrag: k601!.amount }]);
       expect(vorschlag.offen).toEqual([]);

@@ -45,7 +45,7 @@ describe("Bankumsätze aus GET /CheckAccountTransaction (Version 1.0)", () => {
     );
   });
 
-  it("liest das Datum aus der Wertstellung ohne Zeitzonenumrechnung", () => {
+  it("liest das Datum aus valueDate ohne Zeitzonenumrechnung", () => {
     expect(zeilen.find((z) => z.externalId === "7108")!.date).toBe("2024-12-30");
   });
 

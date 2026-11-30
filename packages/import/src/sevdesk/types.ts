@@ -291,7 +291,7 @@ export const sevCheckAccountTransactionSchema = z.looseObject({
   checkAccount: ref,
   status: numeric,
   deletedAt: str,
-  /** Ab hier nur in GET /CheckAccountTransaction ausgewertet (test-fixtures/sevdesk, Version 1.0) */
+  /** Ab hier aus GET /CheckAccountTransaction (test-fixtures/sevdesk, Version 1.0); Gebühr und Kennung nur im Archiv */
   feeAmount: numeric,
   paymtPurpose: str,
   payeePayerName: str,

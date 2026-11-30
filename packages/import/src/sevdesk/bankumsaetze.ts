@@ -30,9 +30,8 @@ export interface SevBankumsatz {
   accountIban: string | null;
   accountKind: SevBankKontoArt;
   currency: string;
-  /** Wertstellung (valueDate), Kalendertag wie geliefert */
+  /** Buchungstag (valueDate), Kalendertag wie geliefert */
   date: string;
-  entryDate: string | null;
   amount: Cents;
   status: string;
   counterpartyName: string | null;
@@ -81,7 +80,6 @@ export function mapSevBankumsaetze(transactions: Iterable<SevCheckAccountTransac
       accountKind: sevBankKontoArt(account),
       currency: (account?.currency ?? "EUR").toUpperCase(),
       date,
-      entryDate: lexDate(t.entryDate),
       amount: lexToCents(sevNumber(t.amount)),
       status: String(t.status ?? ""),
       counterpartyName: text(t.payeePayerName),

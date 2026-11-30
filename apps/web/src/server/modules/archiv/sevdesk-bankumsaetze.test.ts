@@ -95,21 +95,23 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Bankumsätze (Postgres)", () => {
 
     const [bank] = await sql`insert into bank_accounts (name, iban) values ('Geschäftskonto', ${IBAN}) returning id`;
     const [paypal] = await sql`insert into bank_accounts (name, purpose, provider) values ('PayPal', 'zahlungsdienstleister', 'paypal') returning id`;
-    for (const [konto, datum, n] of [
-      [bank!.id, "2025-11-03", 1],
-      [paypal!.id, "2025-11-30", 2],
+    // Hauptkonto: Kontoauszug für Mai und einer ab dem 03.11.; PayPal: Abruf ohne Zeitraum mit einem Umsatz am 30.11.
+    for (const [konto, von, bis, datum, n] of [
+      [bank!.id, "2025-05-01", "2025-05-31", "2025-05-02", 1],
+      [bank!.id, "2025-11-03", "2025-11-30", "2025-11-03", 2],
+      [paypal!.id, null, null, "2025-11-30", 3],
     ] as const) {
-      const [imp] = await sql`insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped)
-        values (${konto}, ${`abruf-${n}.json`}, ${String(n).repeat(64)}, 'enablebanking', 1, 0) returning id`;
+      const [imp] = await sql`insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped, period_from, period_to)
+        values (${konto}, ${`import-${n}`}, ${String(n).repeat(64)}, 'camt053', 1, 0, ${von}, ${bis}) returning id`;
       await sql`insert into bank_transactions (bank_account_id, import_id, booking_date, amount, purpose, dedup_hash)
         values (${konto}, ${imp!.id}, ${datum}, -100, 'Umsatz', ${`umsatz-${n}`})`;
     }
 
     const nachher = await ids(2025);
-    // Ab dem 03.11. führt Haben das Hauptkonto, ab dem 30.11. PayPal
-    for (const weg of ["7101", "7102", "7115", "7110"]) expect(nachher).not.toContain(weg);
-    for (const bleibt of ["7106", "7107", "7111", "7103"]) expect(nachher).toContain(bleibt);
-    expect(nachher).toHaveLength(vorher.length - 4);
+    for (const weg of ["7101", "7102", "7115", "7117", "7118", "7110"]) expect(nachher).not.toContain(weg);
+    // Die Lücke zwischen Mai und November führt Haben nicht: Juli und August bleiben aus sevDesk, ebenso der 02.11.
+    for (const bleibt of ["7105", "7103", "7106", "7107", "7111"]) expect(nachher).toContain(bleibt);
+    expect(nachher).toHaveLength(vorher.length - 6);
     // Ein ausgeschlossenes Konto führt Haben nicht: dann zählen wieder die Umsätze aus sevDesk
     await sql`update bank_accounts set excluded_at = now() where id = ${bank!.id}`;
     expect(await ids(2025)).toEqual(expect.arrayContaining(["7101", "7102", "7115"]));

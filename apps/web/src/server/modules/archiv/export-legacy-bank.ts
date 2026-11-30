@@ -9,15 +9,18 @@ import { yearEnd, yearStart } from "./jahr.ts";
 const l = schema.legacyBankTransactions;
 
 /**
- * Ein Umsatz der bisherigen Buchhaltung, dessen Konto Haben selbst führt und für dessen Tag Haben schon Umsätze hat: Er
- * steht unter bank/ aus Haben und kommt nicht ein zweites Mal ins Archiv (#472). Das Konto erkennt Haben an der IBAN,
- * PayPal am Zahlungsdienstleister. Ab dem ersten Umsatz in Haben gilt nur Haben, davor nur die bisherige Buchhaltung;
- * so gibt es keinen Tag aus beiden Quellen und keinen Vergleich von Verwendungszwecken, die Banken je Weg anders liefern.
+ * Ein Umsatz der bisherigen Buchhaltung an einem Tag, den Haben für dasselbe Konto selbst führt: Er steht unter bank/ aus
+ * Haben und kommt nicht ein zweites Mal ins Archiv (#472). Das Konto erkennt Haben an der IBAN, PayPal am
+ * Zahlungsdienstleister. Haben führt einen Tag, wenn ein Kontoauszug oder Abruf ihn abdeckt (Zeitraum des Imports) oder
+ * an ihm ein Umsatz in Haben steht. Verglichen wird tageweise, nicht Umsatz für Umsatz: Banken schreiben den
+ * Verwendungszweck je Weg anders (docs/bank.md, Dubletten). Tage zwischen zwei Importen bleiben aus sevDesk.
  */
 export const inHabenGefuehrt = sql<boolean>`exists (
-  select 1 from bank_accounts a join bank_transactions t on t.bank_account_id = a.id
-  where a.excluded_at is null and t.booking_date <= ${l.date}
-    and ((${l.accountIban} is not null and a.iban = ${l.accountIban}) or (${l.accountKind} = 'paypal' and a.provider = 'paypal')))`;
+  select 1 from bank_accounts a
+  where a.excluded_at is null
+    and ((${l.accountIban} is not null and a.iban = ${l.accountIban}) or (${l.accountKind} = 'paypal' and a.provider = 'paypal'))
+    and (exists (select 1 from bank_imports i where i.bank_account_id = a.id and ${l.date} between i.period_from and i.period_to)
+      or exists (select 1 from bank_transactions t where t.bank_account_id = a.id and t.booking_date = ${l.date})))`;
 
 /** Bankumsätze der bisherigen Buchhaltung im Jahr, ohne die Tage, die Haben selbst führt (`lexoffice/bankumsaetze.csv` wie die übrigen Dateien des Altbestands) */
 export async function legacyBankFile(year: number): Promise<ArchiveFile | null> {

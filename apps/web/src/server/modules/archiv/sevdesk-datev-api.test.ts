@@ -103,6 +103,10 @@ describe.skipIf(!testDatabaseUrl)("sevDesk: DATEV-Export über die API (Postgres
     expect((await sev.sevdeskExportImportStatus(id))!.status).toBe("fertig");
     const kinds = await sql<{ kind: string }[]>`select kind from archive_files order by kind`;
     expect(kinds.map((k) => k.kind)).toEqual(["datev", "sonstiges"]);
+    // Ohne Belegbilder legt der API-Weg keine Belege an, auch ohne Belege aus der API im Jahr: die kommen aus Schritt 2
+    const [belege] = await sql`select count(*)::int as n from lexoffice_vouchers where source = 'sevdesk-export'`;
+    expect(belege!.n).toBe(0);
+    expect(analyse.nurStapel).toBe(true);
   });
 
   it("verweist auf den Upload, wenn sevDesk den Auftrag ablehnt, und versucht nichts weiter", async () => {

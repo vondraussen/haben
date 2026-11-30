@@ -51,7 +51,7 @@ function SevdeskCard({ data }: { data: MigrationData }) {
     <>
       <Connection source="sevdesk" connected={sevdeskConnection ? { name: "sevDesk", since: sevdeskConnection.createdAt } : null} />
       <ImportCard key={sevdeskImport?.id ?? "neu"} source="sevdesk" connected={Boolean(sevdeskConnection)} initial={sevdeskImport} />
-      <SevdeskExportImport key={`sevdesk-export-${sevdeskExportImport?.id ?? "neu"}`} initial={sevdeskExportImport} />
+      <SevdeskExportImport key={`sevdesk-export-${sevdeskExportImport?.id ?? "neu"}`} initial={sevdeskExportImport} api={Boolean(sevdeskConnection)} />
     </>
   );
 }

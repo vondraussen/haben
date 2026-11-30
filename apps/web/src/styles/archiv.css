@@ -49,6 +49,8 @@
 .archive-filter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .year-block { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .year-block details { min-width: 0; }
+/* Geschäftsjahr für den DATEV-Export über die API (SevdeskExportImport.tsx): vier Ziffern brauchen keine volle Zeile */
+.export-api input { max-width: 12rem; }
 .upload-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr); gap: 12px; align-items: end; }
 @media (max-width: 760px) {
   .checks li { grid-template-columns: 22px minmax(0, 1fr); }

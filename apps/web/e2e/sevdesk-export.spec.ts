@@ -24,7 +24,7 @@ test("sevDesk ohne API: Export prüfen, übernehmen und Beleg mit Belegbild im A
   await einrichten(page);
   await gehe(page, "/archiv");
   await page.getByRole("radio", { name: "sevDesk", exact: true }).check();
-  const card = page.getByRole("region", { name: "Ohne API: Export hochladen" });
+  const card = page.getByRole("region", { name: "DATEV-Export übernehmen" });
 
   // Eine fremde ZIP wird mit Grund abgelehnt
   await card

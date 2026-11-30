@@ -312,6 +312,59 @@ export class SevdeskClient {
     return objects[0]!;
   }
 
+  // ------------------------------------------------------------ DATEV-Export (#472)
+
+  /**
+   * Startet einen DATEV-Exportauftrag (Buchungsstapel und Stammdaten als ZIP) für den Zeitraum. **Der einzige Aufruf, der
+   * in sevDesk etwas anlegt:** sevDesk nimmt ihn nur als POST an. `enshrineDocuments` steht fest auf `false`, nichts wird
+   * festgeschrieben, und es gibt keine Wiederholung, damit kein zweiter Auftrag entsteht. Belegt an einem echten Konto
+   * (Version 1.0): Belege, Rechnungen, Gutschriften und Bankumsätze waren danach unverändert
+   * (test-fixtures/sevdesk/buchhaltung-1.0/datev-exportauftrag.json). `accountingYearBegin` setzt Haben nie.
+   */
+  async createDatevExportJob(from: string, to: string): Promise<string> {
+    const path = "/Export/createDatevCsvZipExportJob";
+    const res = await this.#request(path, DATEV_EXPORT_QUERY(from, to), "application/json", { method: "POST", maxRetries: 0, redirect: "error" });
+    const data = parseJson(res, path, z.looseObject({ objects: z.string().min(1) }));
+    return data.objects;
+  }
+
+  /** Kennung, mit der sich der Fortschritt eines Exportauftrags abfragen lässt */
+  async datevExportProgressHash(jobId: string): Promise<string> {
+    const data = await this.#json("/Progress/generateDownloadHash", { jobId }, z.looseObject({ objects: z.looseObject({ progressHash: z.string().min(1) }) }));
+    return data.objects.progressHash;
+  }
+
+  /** Fortschritt in Prozent; null, solange sevDesk den Auftrag noch nicht kennt (`objects: false`) */
+  async datevExportProgress(hash: string): Promise<{ percent: number; failure: boolean; errors: unknown[] } | null> {
+    const schema = z.looseObject({
+      objects: z.union([z.literal(false), z.looseObject({ percent: z.number(), failure: z.boolean().optional(), errors: z.array(z.unknown()).optional() })]),
+    });
+    const data = await this.#json("/Progress/getProgress", { hash }, schema);
+    if (data.objects === false) return null;
+    return { percent: data.objects.percent, failure: data.objects.failure ?? false, errors: data.objects.errors ?? [] };
+  }
+
+  /** Link und Dateiname des fertigen Exports */
+  async datevExportDownloadInfo(jobId: string): Promise<{ link: string; filename: string | null }> {
+    const schema = z.looseObject({ objects: z.looseObject({ link: z.string().min(1), filename: z.string().nullish() }) });
+    const data = await this.#json("/ExportJob/jobDownloadInfo", { jobId }, schema);
+    return { link: data.objects.link, filename: data.objects.filename ?? null };
+  }
+
+  /**
+   * Lädt die ZIP-Datei über den Link aus `datevExportDownloadInfo`. Der Link zeigt auf einen Dateispeicher außerhalb von
+   * sevDesk und trägt seine Berechtigung selbst; der API-Token geht deshalb nur an Adressen von sevDesk, nie an andere.
+   */
+  async datevExportDownload(link: string): Promise<Uint8Array> {
+    const url = new URL(link);
+    if (url.protocol !== "https:") throw new SevdeskApiError("Der Link zum DATEV-Export ist nicht https.", 0, "/ExportJob/jobDownloadInfo");
+    const own = url.hostname === "sevdesk.de" || url.hostname.endsWith(".sevdesk.de");
+    this.#checkAborted("/ExportJob/download");
+    const res = await this.#fetch(url, { method: "GET", headers: own ? { Authorization: this.#apiKey } : {}, signal: this.#signal, redirect: "error" });
+    if (!res.ok) throw new SevdeskApiError(`Download des DATEV-Exports fehlgeschlagen (${res.status}).`, res.status, "/ExportJob/download");
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
   /** Datei eines Belegs (Document); null, wenn sevDesk sie nicht herausgibt (404). */
   async document(documentId: string): Promise<SevFile | null> {
     return this.#optionalFile(`/Document/${enc(documentId)}/download`, {});
@@ -379,9 +432,15 @@ export class SevdeskClient {
     };
   }
 
-  async #request(path: string, query: Record<string, string>, accept: string, options: { maxRetries?: number; redirect?: "error" } = {}): Promise<RawResponse> {
+  async #request(
+    path: string,
+    query: Record<string, string>,
+    accept: string,
+    options: { maxRetries?: number; redirect?: "error"; method?: "GET" | "POST" } = {},
+  ): Promise<RawResponse> {
     const params = new URLSearchParams(query).toString();
     const url = this.#baseUrl + path + (params ? `?${params}` : "");
+    const method = options.method ?? "GET";
     const maxRetries = options.maxRetries ?? this.#maxRetries;
     for (let attempt = 0; ; attempt++) {
       this.#checkAborted(path);
@@ -390,7 +449,7 @@ export class SevdeskClient {
       let res: Response;
       try {
         res = await this.#fetch(url, {
-          method: "GET",
+          method,
           headers: { Authorization: this.#apiKey, Accept: accept },
           signal: this.#signal,
           redirect: options.redirect ?? "follow",
@@ -404,7 +463,7 @@ export class SevdeskClient {
           continue;
         }
         const msg = cause instanceof Error ? cause.message : String(cause);
-        throw new SevdeskApiError(`Netzwerkfehler bei GET ${path}: ${msg}`, 0, path, { cause });
+        throw new SevdeskApiError(`Netzwerkfehler bei ${method} ${path}: ${msg}`, 0, path, { cause });
       }
 
       if (res.ok) {
@@ -417,7 +476,7 @@ export class SevdeskClient {
         await this.#sleep(retryAfter ?? backoff(attempt));
         continue;
       }
-      throw new SevdeskApiError(errorMessage(res.status, path, body), res.status, path);
+      throw new SevdeskApiError(errorMessage(res.status, `${method} ${path}`, body), res.status, path);
     }
   }
 
@@ -441,6 +500,35 @@ export class SevdeskClient {
 }
 
 // ------------------------------------------------------------ Hilfsfunktionen
+
+/**
+ * Fester Auftrag für den DATEV-Export: Zeitraum in Sekunden seit 1970 (Mitternacht Europe/Berlin), Einnahmen, Ausgaben,
+ * Zahlungen, Kasse und Anlagen (EXTCD), festgeschriebene eingeschlossen, ohne Belegbilder (die holt der Abruf je Beleg),
+ * und **nie festschreiben**.
+ */
+export const DATEV_EXPORT_QUERY = (from: string, to: string): Record<string, string> => ({
+  startDate: String(berlinSeconds(from, false)),
+  endDate: String(berlinSeconds(to, true)),
+  scope: "EXTCD",
+  exportByPaydate: "false",
+  includeEnshrined: "true",
+  enshrineDocuments: "false",
+  includeDocumentImages: "false",
+});
+
+/** Beginn bzw. Ende eines Kalendertags in Europe/Berlin als Unix-Sekunden */
+function berlinSeconds(day: string, end: boolean): number {
+  const utc = Date.parse(`${day}T${end ? "23:59:59" : "00:00:00"}Z`);
+  const offsetMinutes = berlinOffsetMinutes(new Date(utc));
+  return Math.floor(utc / 1000) - offsetMinutes * 60;
+}
+
+function berlinOffsetMinutes(date: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Berlin", timeZoneName: "shortOffset" }).formatToParts(date);
+  const name = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT+1";
+  const m = /GMT([+-]\d+)(?::(\d+))?/.exec(name);
+  return m ? Number(m[1]) * 60 + Math.sign(Number(m[1])) * Number(m[2] ?? 0) : 60;
+}
 
 function enc(id: string): string {
   return encodeURIComponent(id);
@@ -493,12 +581,13 @@ function abortableSleep(ms: number, signal: AbortSignal | undefined): Promise<vo
   });
 }
 
-function errorMessage(status: number, path: string, body: string): string {
+/** `request` ist Methode und Pfad, etwa „GET /Invoice“ */
+function errorMessage(status: number, request: string, body: string): string {
   if (status === 401) return "API-Token ungültig oder abgelaufen";
   if (status === 403) return "Kein Zugriff – der API-Token hat keine Berechtigung";
-  if (status === 429) return `Rate-Limit der sevDesk-API überschritten (GET ${path}), auch nach mehreren Versuchen`;
+  if (status === 429) return `Rate-Limit der sevDesk-API überschritten (${request}), auch nach mehreren Versuchen`;
   const detail = apiErrorDetail(body);
-  const prefix = status === 404 ? `Nicht gefunden: GET ${path}` : `sevDesk-API-Fehler ${status} bei GET ${path}`;
+  const prefix = status === 404 ? `Nicht gefunden: ${request}` : `sevDesk-API-Fehler ${status} bei ${request}`;
   return detail ? `${prefix} – ${detail}` : prefix;
 }
 

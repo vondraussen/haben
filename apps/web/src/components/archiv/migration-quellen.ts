@@ -38,7 +38,8 @@ export const SOURCES = {
   sevdesk: {
     product: "sevDesk",
     keyLabel: "API-Token",
-    keyHelp: "Den API-Token findest du in sevDesk unter Einstellungen › Benutzer, beim jeweiligen Benutzer. Haben liest nur, es ändert nichts in sevDesk.",
+    keyHelp:
+      "Den API-Token findest du in sevDesk unter Einstellungen › Benutzer, beim jeweiligen Benutzer. Haben liest nur; einzige Ausnahme ist der Auftrag für den DATEV-Export, wenn du ihn unten anstößt. Festgeschrieben wird dabei nichts.",
     removeLabel: "Token entfernen",
     importHelp:
       "Holt alle Kontakte, Rechnungen, Gutschriften und Belege mit ihren PDFs bzw. Belegdateien. Angebote, Auftragsbestätigungen und Lieferscheine werden zusätzlich als Archivkopien übernommen. Auftrags-PDFs werden nur bei frisch bestätigter Buchhaltungsversion 1.0 oder 2.0 automatisch abgerufen; bei unbekannter Version können sie manuell ergänzt werden. Du kannst die Seite währenddessen verlassen.",

@@ -4,7 +4,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import type { getMigration } from "../../server/functions/archive.ts";
-import { cancelSevdeskExportImport, getSevdeskExportStatus, startSevdeskExportImport, uploadSevdeskExport } from "../../server/functions/sevdesk-export.ts";
+import {
+  cancelSevdeskExportImport,
+  fetchSevdeskDatevExport,
+  getSevdeskExportStatus,
+  startSevdeskExportImport,
+  uploadSevdeskExport,
+} from "../../server/functions/sevdesk-export.ts";
 import { ConfirmDialog } from "../ConfirmDialog.tsx";
 import { Field } from "../Field.tsx";
 import { FilePicker } from "../FilePicker.tsx";
@@ -16,10 +22,14 @@ type Analysis = Awaited<ReturnType<typeof uploadSevdeskExport>>;
 
 const STACK_STATE = { neu: "wird übernommen", vorhanden: "liegt schon im Archiv", zeitraum: "Zeitraum schon belegt" } as const;
 
-/** sevDesk ohne API (#1105): Export-ZIP hochladen, Vorschau prüfen, übernehmen */
-export function SevdeskExportImport({ initial }: { initial: Run | null }) {
+/**
+ * DATEV-Export von sevDesk (#1105): Export-ZIP hochladen oder mit API-Token über die API holen (#472), Vorschau prüfen,
+ * übernehmen. Beide Wege enden in derselben Prüfung.
+ */
+export function SevdeskExportImport({ initial, api }: { initial: Run | null; api: boolean }) {
   const router = useRouter();
   const upload = useServerFn(uploadSevdeskExport);
+  const fetchApi = useServerFn(fetchSevdeskDatevExport);
   const start = useServerFn(startSevdeskExportImport);
   const cancel = useServerFn(cancelSevdeskExportImport);
   const poll = useServerFn(getSevdeskExportStatus);
@@ -54,6 +64,8 @@ export function SevdeskExportImport({ initial }: { initial: Run | null }) {
     void check.run(async () => setAnalysis(await upload({ data })));
   }
 
+  const onFetch = (year: number) => void check.run(async () => setAnalysis(await fetchApi({ data: { year } })));
+
   const onStart = () =>
     action.run(async () => {
       setConfirming(false);
@@ -67,16 +79,17 @@ export function SevdeskExportImport({ initial }: { initial: Run | null }) {
   return (
     <section className="card stack" aria-labelledby="sevdesk-export-heading">
       <h2 id="sevdesk-export-heading" style={{ margin: 0 }}>
-        Ohne API: Export hochladen
+        DATEV-Export übernehmen
       </h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Ohne API-Token übernimmt Haben den Export <strong>Buchungsdaten & Belegbilder</strong> aus sevDesk (Steuern › Mein Steuerberater), je Geschäftsjahr eine
-        ZIP-Datei. Daraus werden Belege mit ihren Belegbildern im Archiv, dazu der Buchungsstapel. Positionen, Zahlungen und offene Posten enthält der Export
-        nicht.
+        Haben übernimmt den Export <strong>Buchungsdaten & Belegbilder</strong> aus sevDesk (Steuern › Mein Steuerberater), je Geschäftsjahr eine ZIP-Datei.
+        Daraus werden der Buchungsstapel und, ohne API-Token, die Belege mit ihren Belegbildern im Archiv. Positionen, Zahlungen und offene Posten enthält der
+        Export nicht.
       </p>
+      {!running && <ApiAbruf api={api} busy={check.busy || action.busy} onFetch={onFetch} />}
       {!running && (
         <form className="stack" onSubmit={onCheck} style={{ gap: 12 }}>
-          <Field label="Export-ZIP" hint="Die Prüfung legt noch nichts an.">
+          <Field label="Oder Export-ZIP hochladen" hint="Die Prüfung legt noch nichts an.">
             {(control) => (
               <FilePicker
                 {...control}
@@ -127,6 +140,44 @@ export function SevdeskExportImport({ initial }: { initial: Run | null }) {
         <p>ZIP-Datei, Buchungsstapel, Belege und Belegbilder liegen danach unveränderlich im Archiv. Was schon da ist, überspringt Haben.</p>
       </ConfirmDialog>
     </section>
+  );
+}
+
+/** DATEV-Export eines Jahres über die API holen (#472); ohne API-Token gesperrt, mit Hinweis auf Schritt 1 */
+function ApiAbruf({ api, busy, onFetch }: { api: boolean; busy: boolean; onFetch: (year: number) => void }) {
+  const [year, setYear] = useState(String(new Date().getFullYear() - 1));
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    onFetch(Number(year));
+  }
+  return (
+    <form className="stack export-api" onSubmit={onSubmit} style={{ gap: 12 }}>
+      <Field
+        label="Geschäftsjahr"
+        hint={
+          api
+            ? "Haben gibt den Export in sevDesk in Auftrag, ohne Belegbilder und ohne festzuschreiben, und prüft ihn wie einen Upload."
+            : "Über die API erst mit dem API-Token aus Schritt 1."
+        }
+      >
+        {(control) => (
+          <input
+            {...control}
+            inputMode="numeric"
+            pattern="[0-9]{4}"
+            required
+            value={year}
+            onChange={(event) => setYear(event.target.value.replace(/\D/g, "").slice(0, 4))}
+            disabled={!api}
+          />
+        )}
+      </Field>
+      <div className="actions">
+        <button type="submit" className="btn" disabled={!api || year.length !== 4 || busy}>
+          {busy ? "Hole …" : "Aus sevDesk holen und prüfen"}
+        </button>
+      </div>
+    </form>
   );
 }
 

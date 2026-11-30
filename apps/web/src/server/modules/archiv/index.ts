@@ -81,6 +81,7 @@ export {
   startSevdeskExportImport,
   type SevdeskExportRun,
 } from "./sevdesk-export.ts";
+export { holeSevdeskDatevExport } from "./sevdesk-datev-api.ts";
 
 export { bookDatevEroeffnung, datevEroeffnung, DatevEroeffnungError, datevEroeffnungSchema, type DatevEroeffnung } from "./datev-eroeffnung.ts";
 export { legacyDunningFile, legacyDunningsFor, type LegacyDunningRow } from "./mahnungen-archiv.ts";

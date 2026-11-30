@@ -11,6 +11,9 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Personenkonten (Postgres)", () => {
   let sql: postgres.Sql;
   let sevdesk: typeof import("./sevdesk.ts");
   let status = 200;
+  // Zusätzliche Einträge nach der Fixture (je Rolle zählt die erste Nummer eines Kontakts)
+  let weitere: object[] = [];
+  const eintraege = () => [...accountingFixture.objects, ...weitere];
   // In der Fixture heißen alle Kontakte <anon>; der Abruf verknüpft über den Namen, deshalb hier je einer
   const kontakte = contactFixture.objects.map((c) => ({ ...c, name: `Kontakt ${c.id}` }));
 
@@ -34,7 +37,7 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Personenkonten (Postgres)", () => {
           fetch: sevdeskFakeFetch(({ path, method, list }) => {
             expect(method).toBe("GET");
             if (path === "/Contact") return list(kontakte);
-            if (path === "/AccountingContact") return status === 200 ? list(accountingFixture.objects) : json({ error: { message: "kaputt" } }, status);
+            if (path === "/AccountingContact") return status === 200 ? list(eintraege()) : json({ error: { message: "kaputt" } }, status);
           }),
         }),
     );
@@ -86,5 +89,22 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Personenkonten (Postgres)", () => {
     await sevdesk.startSevdeskImport("test-user", { wait: true });
     const [c] = await sql`select debitor_nr from contacts where sevdesk_id = '302'`;
     expect(c!.debitor_nr).toBeNull();
+  });
+
+  it("lässt eine Nummer außerhalb des Bereichs stehen, mit Hinweis, und übernimmt die übrigen", async () => {
+    // Kreditor 5000 wäre ein Sachkonto; 10007 für 303 ist frei
+    weitere = [
+      { id: "491", objectName: "AccountingContact", contact: { id: "301", objectName: "Contact" }, debitorNumber: null, creditorNumber: "5000" },
+      { id: "492", objectName: "AccountingContact", contact: { id: "303", objectName: "Contact" }, debitorNumber: "10007", creditorNumber: null },
+    ];
+    await sevdesk.startSevdeskImport("test-user", { wait: true });
+    weitere = [];
+    const latest = (await sevdesk.latestSevdeskImport())!;
+    const byId = Object.fromEntries((await nummern()).map((c) => [c.sevdesk_id, c]));
+    expect(byId["301"]).toMatchObject({ debitor_nr: 10001, kreditor_nr: null });
+    expect(byId["303"]).toMatchObject({ debitor_nr: 10007, kreditor_nr: 70001 });
+    expect(latest.progress.failed.filter((f) => f.lexofficeId === "personenkonto/301/kreditor").map((f) => f.message)).toEqual([
+      "Kreditor 5000 aus sevDesk nicht übernommen: Kreditor: 70000 bis 99999 (fünfstellig, nach DATEV-Kontenrahmen).",
+    ]);
   });
 });

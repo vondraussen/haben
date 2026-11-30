@@ -1,4 +1,4 @@
-import { lexDate, lexToCents, type SevdeskClient, type SevOrder } from "@haben/import";
+import { lexDate, lexToCents, type SevDocumentPos, type SevdeskClient, type SevOrder } from "@haben/import";
 import { and, between, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { ORDER_KINDS, orderSourceName } from "../../../lib/auftraege.ts";
 import { withActor } from "../../db/actor.ts";
@@ -17,7 +17,14 @@ export function isImportableOrder(order: SevOrder): order is SevOrder & { orderT
 }
 
 /** Nur Metadaten-Endpunkte: getPdf kann laut OpenAPI den Quellvorgang verändern. */
-export async function importOrder(actor: string, importId: string, client: SevdeskClient, order: SevOrder): Promise<boolean> {
+/** `loadPositions` liefert die Positionen, im Umzug aus dem Massenabruf; ohne sie je Auftrag über die API */
+export async function importOrder(
+  actor: string,
+  importId: string,
+  client: SevdeskClient,
+  order: SevOrder,
+  loadPositions: (orderId: string) => Promise<SevDocumentPos[]> = (id) => client.orderPositions(id),
+): Promise<boolean> {
   if (!isImportableOrder(order)) return false;
   const externalId = String(order.id);
   const [existing] = await db
@@ -31,7 +38,7 @@ export async function importOrder(actor: string, importId: string, client: Sevde
   // sevDesk Model_OrderResponse: sum*ForeignCurrency sind die Summen in Fremdwährung;
   // fehlende Fremdwährungswerte niemals als EUR-Basisbeträge mit anderem Währungscode anzeigen.
   const foreign = currency !== "EUR";
-  const positions = await client.orderPositions(externalId);
+  const positions = await loadPositions(externalId);
   const relatedObjects = await client.orderRelatedObjects(externalId);
   return withActor(actor, async (tx) => {
     const [contact] = order.contact

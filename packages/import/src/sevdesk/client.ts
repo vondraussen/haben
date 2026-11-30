@@ -258,6 +258,20 @@ export class SevdeskClient {
     return data.objects;
   }
 
+  /**
+   * Alle Positionen einer Belegart in einem Durchgang, nach Beleg: eine Anfrage je 100 Positionen statt einer je Beleg.
+   * Inhalt Feld für Feld wie beim Abruf je Beleg (Version 1.0 belegt, test-fixtures/sevdesk/…/positionen-massenabruf.json);
+   * `GET /InvoicePos` liefert auch die Positionen der Vorlagen wiederkehrender Rechnungen.
+   */
+  async allDocumentPositions(kind: "invoice" | "order" | "creditNote"): Promise<Map<string, SevDocumentPos[]>> {
+    const path = { invoice: "/InvoicePos", order: "/OrderPos", creditNote: "/CreditNotePos" }[kind];
+    return byParent(await this.#all(path, {}, sevDocumentPosSchema), kind);
+  }
+
+  async allVoucherPositions(): Promise<Map<string, SevVoucherPos[]>> {
+    return byParent(await this.#all("/VoucherPos", {}, sevVoucherPosSchema), "voucher");
+  }
+
   async invoicePositions(invoiceId: string): Promise<SevDocumentPos[]> {
     return this.#all(`/Invoice/${enc(invoiceId)}/getPositions`, {}, sevDocumentPosSchema);
   }
@@ -441,6 +455,20 @@ export class SevdeskClient {
 }
 
 // ------------------------------------------------------------ Hilfsfunktionen
+
+/** Positionen nach der Kennung ihres Belegs (Feld `invoice`, `order`, `creditNote` bzw. `voucher`) */
+function byParent<P>(positions: P[], parent: string): Map<string, P[]> {
+  const out = new Map<string, P[]>();
+  for (const p of positions) {
+    const ref = (p as Record<string, { id?: string | number } | null | undefined>)[parent];
+    if (ref?.id == null || ref.id === "") continue;
+    const key = String(ref.id);
+    const list = out.get(key);
+    if (list) list.push(p);
+    else out.set(key, [p]);
+  }
+  return out;
+}
 
 function enc(id: string): string {
   return encodeURIComponent(id);

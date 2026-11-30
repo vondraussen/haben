@@ -133,6 +133,50 @@ type Listed =
 
 type Save = (force?: boolean) => Promise<void>;
 
+/** Ab so vielen offenen Belegen einer Art holt der Lauf ihre Positionen im Massenabruf statt je Beleg */
+const MASSENABRUF_AB = 10;
+
+/**
+ * Positionen je Beleg, für viele offene Belege einer Art einmal im Massenabruf (#472), sonst je Beleg. Fehlt ein Beleg im
+ * Massenabruf, etwa weil er danach angelegt wurde, fragt der Lauf ihn einzeln ab.
+ */
+function positionenQuelle(client: SevdeskClient, offen: Listed[]) {
+  const anzahl = (kind: Listed["kind"]) => offen.filter((i) => i.kind === kind).length;
+  const vorab = new Map<string, Promise<Map<string, unknown[]>>>();
+  const massen = <P>(kind: Listed["kind"], laden: () => Promise<Map<string, P[]>>, einzeln: (id: string) => Promise<P[]>) => {
+    return async (id: string): Promise<P[]> => {
+      if (anzahl(kind) < MASSENABRUF_AB) return einzeln(id);
+      if (!vorab.has(kind)) vorab.set(kind, laden() as Promise<Map<string, unknown[]>>);
+      const alle = (await vorab.get(kind)!) as Map<string, P[]>;
+      return alle.get(id) ?? einzeln(id);
+    };
+  };
+  return {
+    invoice: massen(
+      "invoice",
+      () => client.allDocumentPositions("invoice"),
+      (id) => client.invoicePositions(id),
+    ),
+    creditnote: massen(
+      "creditnote",
+      () => client.allDocumentPositions("creditNote"),
+      (id) => client.creditNotePositions(id),
+    ),
+    voucher: massen(
+      "voucher",
+      () => client.allVoucherPositions(),
+      (id) => client.voucherPositions(id),
+    ),
+    order: massen(
+      "order",
+      () => client.allDocumentPositions("order"),
+      (id) => client.orderPositions(id),
+    ),
+  };
+}
+
+type PositionenQuelle = ReturnType<typeof positionenQuelle>;
+
 /** 2. Rechnungen, Gutschriften, Belege und Aufträge zum Übernehmen; dazu alle Rechnungen, auch Entwürfe */
 async function listSevdeskDocuments(client: SevdeskClient, progress: LexofficeImportProgress, save: Save, signal: AbortSignal) {
   progress.phase = "liste";
@@ -179,6 +223,10 @@ async function importListed(
   signal: AbortSignal,
 ) {
   const importOrderPdf = createOrderPdfImporter(actor, client, signal);
+  const positionen = positionenQuelle(
+    client,
+    listed.filter((i) => !done.has(`${i.kind}/${i.id}`)),
+  );
   progress.phase = "belege";
   await save(true);
   for (const item of listed) {
@@ -189,7 +237,7 @@ async function importListed(
     }
     try {
       // false: ein gleichzeitiger Lauf hat den Beleg schon übernommen
-      if (await importVoucher(actor, importId, client, item, progress, signal)) progress.imported += 1;
+      if (await importVoucher(actor, importId, client, item, positionen, progress, signal)) progress.imported += 1;
       else progress.skipped += 1;
       if (item.kind === "order") {
         try {
@@ -275,20 +323,21 @@ async function importVoucher(
   importId: string,
   client: SevdeskClient,
   item: Listed,
+  positionen: PositionenQuelle,
   progress: LexofficeImportProgress,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (item.kind === "order") return importOrder(actor, importId, client, item.raw);
+  if (item.kind === "order") return importOrder(actor, importId, client, item.raw, positionen.order);
   let mapped: SevMappedVoucher;
   let positions: unknown[];
   if (item.kind === "invoice") {
-    const pos = await client.invoicePositions(item.id);
+    const pos = await positionen.invoice(item.id);
     [positions, mapped] = [pos, mapSevInvoice(item.raw, pos)];
   } else if (item.kind === "creditnote") {
-    const pos = await client.creditNotePositions(item.id);
+    const pos = await positionen.creditnote(item.id);
     [positions, mapped] = [pos, mapSevCreditNote(item.raw, pos)];
   } else {
-    const pos = await client.voucherPositions(item.id);
+    const pos = await positionen.voucher(item.id);
     [positions, mapped] = [pos, mapSevVoucher(item.raw, pos)];
   }
   // Dateien und ihr Stand (#345): Rechnung und Gutschrift brauchen ihr PDF, ein Beleg genau die Datei aus `document`

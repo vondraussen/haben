@@ -74,3 +74,19 @@ describe("Bankumsätze aus GET /CheckAccountTransaction (Version 1.0)", () => {
     expect(sevBankKontoArt({ id: "1", type: "online", bankServer: "PAYPAL" } as SevCheckAccount)).toBe("paypal");
   });
 });
+
+describe("Kontostand aus GET /CheckAccount/{id}/getBalanceAtDate (Version 1.0)", () => {
+  const staende = JSON.parse(
+    readFileSync(new URL("../../test-fixtures/sevdesk/buchhaltung-1.0/check-account-balance-at-date.json", import.meta.url), "utf8"),
+  ) as Record<string, { status: number; body: { objects?: unknown } }>;
+
+  it("ist die Summe aller Umsätze bis einschließlich des Tages, gleich welcher Status", () => {
+    const zeilen = mapSevBankumsaetze(umsaetze, konten);
+    for (const [schluessel, antwort] of Object.entries(staende)) {
+      const [konto, tag] = schluessel.split("@") as [string, string];
+      if (antwort.status !== 200 || !/^\d{4}-\d\d-\d\d$/.test(tag) || (tag.endsWith("-30") && tag.slice(5, 7) === "02")) continue;
+      const summe = zeilen.filter((z) => z.accountId === konto && z.date <= tag).reduce((s, z) => s + z.amount, 0);
+      expect(Math.round(Number(antwort.body.objects) * 100), schluessel).toBe(summe);
+    }
+  });
+});

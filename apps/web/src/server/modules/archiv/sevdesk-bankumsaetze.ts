@@ -1,7 +1,16 @@
-import { mapSevBankumsaetze, SevdeskApiError, type SevCheckAccount, type SevCheckAccountTransaction, type SevdeskClient } from "@haben/import";
+import {
+  lexToCents,
+  mapSevBankumsaetze,
+  sevNumber,
+  SevdeskApiError,
+  type SevCheckAccount,
+  type SevCheckAccountTransaction,
+  type SevdeskClient,
+} from "@haben/import";
 import { withActor } from "../../db/actor.ts";
 import { schema } from "../../db/index.ts";
 import type { LexofficeImportProgress } from "../../db/schema.ts";
+import { today } from "../../today.ts";
 import { progressMessage } from "./umzug-gemeinsam.ts";
 
 /** Je Einfügen höchstens so viele Zeilen; Postgres erlaubt 65535 Parameter je Anweisung */
@@ -38,10 +47,50 @@ export async function importSevdeskBankTransactions(
       }
     });
     progress.sevdeskBank = { imported, known: rows.length - imported, accounts: new Set(rows.map((r) => r.accountId)).size };
+    await storeBalances(actor, importId, client, accounts, progress, signal);
   } catch (error) {
     if (signal.aborted || (error instanceof SevdeskApiError && (error.status === 401 || error.status === 403))) throw error;
     // Kennt sevDesk den Endpunkt nicht, fehlen die Umsätze wie bei den Einzelzahlungen still; das ist kein Fehler des Abrufs
     if (error instanceof SevdeskApiError && error.status === 404) return;
     progress.failed.push({ lexofficeId: "bank", number: "Bankumsätze", message: `Bankumsätze nicht abgerufen: ${progressMessage(error)}` });
   }
+}
+
+/**
+ * Stand je Zahlungskonto am Tag des Abrufs (getBalanceAtDate), mit dem Konto selbst. Der Abgleich des Anfangsbestands
+ * vergleicht ihn mit der Summe der archivierten Umsätze und mit `balance` am Konto (#472). Ein fehlender Stand macht den
+ * Abgleich nur unsicher, er bricht den Umzug nicht ab.
+ */
+async function storeBalances(
+  actor: string,
+  importId: string,
+  client: SevdeskClient,
+  accounts: SevCheckAccount[],
+  progress: LexofficeImportProgress,
+  signal: AbortSignal,
+) {
+  const day = today();
+  const rows: (typeof schema.sevdeskCheckAccountBalances.$inferInsert)[] = [];
+  for (const account of accounts) {
+    try {
+      const balance = lexToCents(sevNumber(await client.balanceAtDate(String(account.id), day)));
+      rows.push({ importId, checkAccountId: String(account.id), day, balance, raw: account as Record<string, unknown> });
+    } catch (error) {
+      if (signal.aborted || (error instanceof SevdeskApiError && (error.status === 401 || error.status === 403))) throw error;
+      // Ohne den Endpunkt fehlt der Stand still; der Abgleich nennt das am Konto
+      if (error instanceof SevdeskApiError && error.status === 404) continue;
+      progress.failed.push({
+        lexofficeId: `kontostand/${account.id}`,
+        number: account.name ?? "Zahlungskonto",
+        message: `Kontostand nicht abgerufen: ${progressMessage(error)}`,
+      });
+    }
+  }
+  if (rows.length === 0) return;
+  await withActor(actor, (tx) =>
+    tx
+      .insert(schema.sevdeskCheckAccountBalances)
+      .values(rows)
+      .onConflictDoNothing({ target: [schema.sevdeskCheckAccountBalances.importId, schema.sevdeskCheckAccountBalances.checkAccountId] }),
+  );
 }

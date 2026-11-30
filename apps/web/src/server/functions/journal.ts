@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { refreshOwnAccountNames } from "../modules/eigene-konten/index.ts";
 import { createManualEntry, knownAccounts, loadJournal, manualEntrySchema, reverseManualEntry } from "../modules/buchhaltung/index.ts";
-import { bookDatevEroeffnung, datevEroeffnung, datevEroeffnungSchema } from "../modules/archiv/index.ts";
+import { bookDatevEroeffnung, datevEroeffnung, datevEroeffnungSchema, eroeffnungAusSevdesk } from "../modules/archiv/index.ts";
 import { checkCashReversal } from "../modules/bank/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
@@ -32,6 +32,7 @@ export const getManualEntryForm = createServerFn({ method: "GET" })
       kleinunternehmer: company.kleinunternehmer,
       accounts: knownAccounts(company.kontenrahmen),
       datevEroeffnung: await datevEroeffnung(today()),
+      sevdeskEroeffnung: await eroeffnungAusSevdesk(),
     };
   });
 

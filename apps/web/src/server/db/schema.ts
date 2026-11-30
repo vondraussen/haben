@@ -4254,6 +4254,53 @@ export const legacyBankTransactions = pgTable(
 );
 
 /**
+ * Stand eines Zahlungskontos in sevDesk beim Abruf (GET /CheckAccount/{id}/getBalanceAtDate mit dem Tag des Abrufs) und
+ * das Konto selbst (raw, mit IBAN und `balance`). Daran prüft der Abgleich des Anfangsbestands, ob das Archiv alle Umsätze
+ * hat und ob sevDesk frühe Umsätze kennt (#472). Nur anhängen; je Lauf und Konto einmal.
+ */
+export const sevdeskCheckAccountBalances = pgTable(
+  "sevdesk_check_account_balances",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    importId: uuid("import_id")
+      .notNull()
+      .references(() => lexofficeImports.id),
+    checkAccountId: text("check_account_id").notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    balance: integer("balance").$type<Cents>().notNull(),
+    raw: jsonb("raw").$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("sevdesk_check_account_balances_run").on(t.importId, t.checkAccountId)],
+);
+
+/**
+ * Anfangsbestand eines Bankkontos zum Stichtag, von einer Person bestätigt oder festgelegt, als Nachtrag (#472). Keine
+ * Buchung; bei GmbH und UG Vorschlag für die Eröffnungsbuchung. Nur anhängen; die jüngste Entscheidung je Konto und
+ * Stichtag gilt.
+ */
+export const bankOpeningBalances = pgTable(
+  "bank_opening_balances",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bankAccountId: uuid("bank_account_id")
+      .notNull()
+      .references(() => bankAccounts.id),
+    cutoff: date("cutoff", { mode: "string" }).notNull(),
+    amount: integer("amount").$type<Cents>().notNull(),
+    kind: text("kind", { enum: ["confirmed", "set"] }).notNull(),
+    /** Stand aus der bisherigen Buchhaltung, als die Person entschied */
+    suggested: integer("suggested").$type<Cents>(),
+    source: text("source", { enum: LEGACY_SOURCES }).notNull(),
+    note: text("note"),
+    /** Wer entschieden hat (Benutzer-ID wie im Audit-Log) */
+    decidedBy: text("decided_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("bank_opening_balances_account").on(t.bankAccountId, t.cutoff), check("bank_opening_balances_kind", sql`${t.kind} in ('confirmed', 'set')`)],
+);
+
+/**
  * Kontostamm eines Buchungskontos aus sevDesk (GET /AccountingType/{id}), unverändert. Gutschriften mit `bookingCategory`
  * ACCOUNTING_TYPE folgen zur Laufzeit dessen Kontonummern (#472). Nur anhängen; ein gleicher Stand kommt nur einmal an.
  */

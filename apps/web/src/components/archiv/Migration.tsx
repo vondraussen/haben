@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon } from "../Icon.tsx";
 import { Optionsfelder } from "../Optionsfelder.tsx";
+import { Anfangsbestaende } from "./Anfangsbestaende.tsx";
 import { ArchiveUpload } from "./ArchiveUpload.tsx";
 import { auftragsarchivText } from "./auftragsarchiv-text.ts";
 import { YearCheck } from "./MigrationJahre.tsx";
@@ -113,6 +114,7 @@ export function Migration({ data }: { data: MigrationData }) {
             </div>
           )}
         </div>
+        {source === "sevdesk" && <Anfangsbestaende bestaende={data.openingBalances} gmbh={data.kapitalgesellschaft} />}
         {data.years.map((year) => (
           <YearCheck key={year.year} year={year} versteuerung={data.versteuerung} product={config.product} />
         ))}

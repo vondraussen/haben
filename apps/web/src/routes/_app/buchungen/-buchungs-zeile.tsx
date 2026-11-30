@@ -1,4 +1,5 @@
-import { FREIE_STEUERSCHLUESSEL, freieBuchungKonto, type FreierSteuerschluessel, type ManualField } from "@haben/core";
+import { type Cents, FREIE_STEUERSCHLUESSEL, formatDecimal, freieBuchungKonto, type FreierSteuerschluessel, type ManualField } from "@haben/core";
+import { useState } from "react";
 import { AccountCombobox } from "../../../components/AccountCombobox.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { ZEILEN_FELDER } from "./-buchungs-pruefung.ts";
@@ -19,6 +20,43 @@ export interface Row {
 }
 
 export const emptyRow = (key: number): Row => ({ key, account: "", accountText: "", debit: "", credit: "", taxCode: "" });
+
+/** Zeilen des Formulars mit fortlaufenden Schlüsseln: ändern, anhängen, entfernen, alle ersetzen */
+export function useZeilen() {
+  const [rows, setRows] = useState<Row[]>([emptyRow(1), emptyRow(2)]);
+  const [nextKey, setNextKey] = useState(3);
+  return {
+    rows,
+    update: (key: number, patch: Partial<Row>) => setRows((current) => current.map((r) => (r.key === key ? { ...r, ...patch } : r))),
+    addRow: () => {
+      setRows((current) => [...current, emptyRow(nextKey)]);
+      setNextKey((k) => k + 1);
+    },
+    entfernen: (key: number) => setRows((current) => current.filter((r) => r.key !== key)),
+    /** Alle Zeilen ersetzen; `bauen` bekommt den ersten freien Schlüssel */
+    ersetzen: (bauen: (firstKey: number) => Row[]) => {
+      const neu = bauen(nextKey);
+      setRows(neu);
+      setNextKey(nextKey + neu.length);
+    },
+  };
+}
+
+/**
+ * Zeilen der Eröffnung aus den bestätigten Bankbeständen des Umzugs aus sevDesk (#472): je Konto eine Zeile, Guthaben im
+ * Soll, ein Minus im Haben, dazu die Gegenbuchung auf 9000 Saldenvorträge. Schlüssel ab `firstKey`.
+ */
+export function sevdeskEroeffnungZeilen(zeilen: readonly { konto: string; betrag: Cents }[], firstKey: number): Row[] {
+  const zeile = (key: number, account: string, betrag: Cents): Row => ({
+    ...emptyRow(key),
+    account,
+    accountText: account,
+    debit: betrag > 0 ? formatDecimal(betrag) : "",
+    credit: betrag < 0 ? formatDecimal(-betrag) : "",
+  });
+  const summe: Cents = zeilen.reduce((s, z) => s + z.betrag, 0);
+  return [...zeilen.map((z, i) => zeile(firstKey + i, z.konto, z.betrag)), zeile(firstKey + zeilen.length, "9000", -summe)];
+}
 
 /** Fehler eines Felds der Zeile, zu sehen erst nach dem ersten Druck auf „Buchen“ (useSubmitCheck) */
 export type ZeilenMeldung = (field: ManualField) => string | undefined;

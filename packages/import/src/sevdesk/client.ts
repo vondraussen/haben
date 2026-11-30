@@ -193,6 +193,20 @@ export class SevdeskClient {
   }
 
   /**
+   * Stand eines Zahlungskontos am Ende des Tages: die Summe aller Umsätze, die sevDesk kennt, gleich welcher Status. Kein
+   * Kontostand der Bank, wenn sevDesk frühe Umsätze nicht kennt (OpenAPI getBalanceAtDate; im Konto belegt, test-fixtures).
+   * sevDesk liefert Text ohne Nullen am Ende („-23.8“, „0“).
+   */
+  async balanceAtDate(checkAccountId: string, date: string): Promise<string> {
+    const data = await this.#json(
+      `/CheckAccount/${enc(checkAccountId)}/getBalanceAtDate`,
+      { date },
+      z.looseObject({ objects: z.union([z.string(), z.number()]) }),
+    );
+    return String(data.objects);
+  }
+
+  /**
    * Alle Bankumsätze aller Zahlungskonten, auch die ohne Zuordnung zu einem Beleg (offen, privat, Umbuchung). Ohne Filter
    * liefert sevDesk jeden Umsatz einmal (Version 1.0 belegt, test-fixtures/sevdesk).
    */

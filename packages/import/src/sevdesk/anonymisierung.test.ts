@@ -87,6 +87,7 @@ const FELDER: Record<string, Set<string>> = {
       "financeAuthorityTicketNumber",
       "einvoiceReference",
       "sepaMandateReference",
+      "contactName",
     ].map((feld) => [feld, nurAnon]),
   ),
   addressZip: mit("1"),
@@ -95,11 +96,12 @@ const FELDER: Record<string, Set<string>> = {
   footText: mit(...VORLAGEN_TEXTE),
   invoiceNumber: mit("1", ...BELEGNUMMERN),
   description: mit(...BELEGNUMMERN),
-  paymtPurpose: mit("Rechnung RE-0001", "Rechnung RE-0003"),
+  paymtPurpose: mit("Rechnung RE-0001", "Rechnung RE-0003", ...Array.from({ length: 11 }, (_, i) => `Verwendungszweck ${i + 1}`)),
   payeePayerName: mit("Kunde GmbH"),
   payeePayerAcctNo: mit("DE00000000000000000000"),
   payeePayerBankCode: mit("XXXXDEXX"),
-  entryText: new Set(["SEPA Gutschrift (EinzelbuchungHaben)"]),
+  primaNotaNo: mit("0"),
+  entryText: mit("SEPA Gutschrift (EinzelbuchungHaben)"),
 };
 
 /** Bezeichnungen der Steuerarten, die sevDesk jedem Konto anlegt (GET /TaxSet, Version 2.0); eigene bleiben `<anon>` */
@@ -276,6 +278,9 @@ describe("Gegenprobe der Anonymisierungsprüfung mit erfundenen Werten", () => {
     ["payeePayerName", "Max Beispiel"],
     ["invoiceNumber", "RE-4711"],
     ["description", "2024-4711"],
+    ["contactName", "Erika Mustermann"],
+    ["primaNotaNo", "000001-4711"],
+    ["entryText", "Lastschrift Mustermann"],
   ])("meldet %s mit echtem Wert", (feld, inhalt) => {
     expect(pruefeJson("x.json", { [feld]: inhalt })).toHaveLength(1);
   });

@@ -43,6 +43,11 @@ export function outgoingTaxIssues(treatment: TaxTreatment, details: OutgoingTaxD
       issues.push(
         "Als Kleinunternehmer bitte den tatsächlichen ausländischen Leistungsort und die Behandlung ohne auszuweisende ausländische Umsatzsteuer bestätigen",
       );
+    } else if (treatment === "oss_fernverkauf") {
+      // Die Union-Regelung (§ 18j UStG) braucht eine steuerpflichtige Lieferung; als Kleinunternehmer wäre es § 19a
+      issues.push(
+        "Als Kleinunternehmer gibt es keine Union-Regelung (OSS): deine Umsätze sind steuerfrei (§ 19 Abs. 1 UStG); das Verfahren nach § 19a bildet Haben nicht ab",
+      );
     } else if (treatment === "bauleistung_13b") {
       // § 13b erfasst nur steuerpflichtige Umsätze; die eines Kleinunternehmers sind steuerfrei (§ 19 Abs. 1 UStG, #1934)
       issues.push("Als Kleinunternehmer gibt es keine Bauleistung nach § 13b: deine Umsätze sind steuerfrei (§ 19 Abs. 1 UStG); bitte § 19 wählen");

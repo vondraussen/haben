@@ -14,7 +14,8 @@ export * from "./eroeffnungsbuchung.ts";
  * Steuerschlüssel einer Buchungszeile, mit Kennzahl der Voranmeldung: USt19 (Kz 81), USt7 (86), frei,
  * RC (21), RC13bBau (60, Bauleistung im Inland als Leistender), Drittland (45), Steuerfrei (48), KU (Kleinunternehmer), VSt19/VSt7 (66), keineVSt,
  * RC13bEU (46/47), RC13bDrittland (84/85), VSt13b (67), IGL (41, innergemeinschaftliche Lieferung),
- * Ausfuhr (43), IGE19/IGE7 (89/93, innergemeinschaftlicher Erwerb), VStIGE (61), EUSt (62, Einfuhrumsatzsteuer)
+ * Ausfuhr (43), IGE19/IGE7 (89/93, innergemeinschaftlicher Erwerb), VStIGE (61), EUSt (62, Einfuhrumsatzsteuer),
+ * OSS (45, Fernverkauf mit Steuer des Bestimmungslandes, DATEV 240)
  */
 export type TaxCode =
   | "USt19"
@@ -37,7 +38,8 @@ export type TaxCode =
   | "IGE19"
   | "IGE7"
   | "VStIGE"
-  | "EUSt";
+  | "EUSt"
+  | "OSS";
 
 /**
  * Steuerschuld als Leistungsempfänger (§ 13b UStG) für Belege: sonstige Leistungen eines Unternehmers
@@ -77,9 +79,12 @@ const TREATMENT_TAX_CODES = {
   steuerfrei: "Steuerfrei",
   kleinunternehmer: "KU",
   nicht_steuerbar: null,
+  oss_fernverkauf: "OSS",
 } satisfies Record<TaxTreatment, TaxCode | null>;
 
 export function revenueTaxCode(rate: BasisPoints, treatment: TaxTreatment = "regulaer"): TaxCode | null {
+  // Ob der Satz im Land des Verbrauchs existiert, prüft ossIssues; die Konten brauchen ihn nicht
+  if (treatment === "oss_fernverkauf") return "OSS";
   if (treatment !== "regulaer") {
     if (rate !== 0) throw new RangeError(`${treatment}: Steuersatz muss 0 % sein`);
     return TREATMENT_TAX_CODES[treatment];
@@ -126,6 +131,12 @@ function revenueAccount(kontenrahmen: Kontenrahmen, treatment: TaxTreatment, rat
   return treatment === "regulaer" ? accounts.erloese[rate === 0 ? 0 : vatRate(rate)] : accounts.erloeseSonder[treatment];
 }
 
+/** Konto der Umsatzsteuer einer Ausgangsrechnung; OSS immer auf `ustOss`, auch bei Ist-Versteuerung (die Meldung folgt der Lieferung, ungeprüft: docs/adr/oss-union-regelung.md) */
+function ustKonto(accounts: (typeof ACCOUNTS)[Kontenrahmen], versteuerung: Versteuerung, treatment: TaxTreatment, rate: BasisPoints): string {
+  if (treatment === "oss_fernverkauf") return accounts.ustOss;
+  return (versteuerung === "ist" ? accounts.ustNichtFaellig : accounts.ust)[vatRate(rate)];
+}
+
 /**
  * Buchung einer festgeschriebenen Ausgangsrechnung: Forderung an Erlöse und Umsatzsteuer.
  * Bei Ist-Versteuerung auf „Umsatzsteuer nicht fällig“; fällig wird sie mit dem Zahlungseingang.
@@ -146,10 +157,7 @@ export function invoicePosting(
     const code = revenueTaxCode(rate, treatment);
     const revenue = revenueAccount(kontenrahmen, treatment, rate, assetDisposal);
     if (base !== 0) lines.push(side(revenue, base, false, code));
-    if (tax !== 0) {
-      const taxAccounts = versteuerung === "ist" ? accounts.ustNichtFaellig : accounts.ust;
-      lines.push(side(taxAccounts[vatRate(rate)], tax, false, code));
-    }
+    if (tax !== 0) lines.push(side(ustKonto(accounts, versteuerung, treatment, rate), tax, false, code));
   }
   return lines.filter((line) => line.debit !== 0 || line.credit !== 0);
 }
@@ -179,6 +187,8 @@ const IST_MIT_ZAHLUNG: readonly TaxTreatment[] = ["regulaer", "steuerfrei", "aus
 function istZahlungsanteil(lines: PostingLine[], shares: TaxShare[], kontenrahmen: Kontenrahmen, treatment: TaxTreatment): void {
   const accounts = ACCOUNTS[kontenrahmen];
   const meldet = IST_MIT_ZAHLUNG.includes(treatment);
+  // OSS: die Steuer liegt von der Lieferung an auf ustOss, es gibt nichts umzubuchen
+  if (treatment === "oss_fernverkauf") return;
   for (const { rate, base, tax } of shares) {
     if (rate === 0) {
       const forderung = lines.find((l) => l.account === accounts.forderungen);
@@ -271,7 +281,7 @@ export function invoiceWriteOffPosting(
   for (const { rate, base, tax } of shares) {
     const code = revenueTaxCode(rate, treatment);
     if (base !== 0) lines.push(side(expense, base, true, code));
-    if (tax !== 0) lines.push(side((versteuerung === "ist" ? accounts.ustNichtFaellig : accounts.ust)[vatRate(rate)], tax, true, code));
+    if (tax !== 0) lines.push(side(ustKonto(accounts, versteuerung, treatment, rate), tax, true, code));
   }
   return lines.filter((line) => line.debit !== 0 || line.credit !== 0);
 }

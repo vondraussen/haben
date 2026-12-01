@@ -94,6 +94,7 @@ export function kontenkennzahlen(rows: SaldenZeile[]): Kontenkennzahlen {
       a.ustRc,
       a.vorsteuerRc,
       ...Object.values(a.ustIge),
+      a.ustOss,
       ...Object.values(a.vorsteuerIge),
       // Entstandene Einfuhrumsatzsteuer (Kz 62) ist Vorsteuer wie die übrigen
       EXPENSE_CATEGORIES.einfuhrumsatzsteuer[r.kontenrahmen],

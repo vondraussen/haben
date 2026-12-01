@@ -74,6 +74,7 @@ const BEMESSUNG: Record<string, Ziel> = {
   RC13bBau: { feld: "kz60", seite: "haben" },
   Drittland: { feld: "kz45", seite: "haben" },
   NichtSteuerbar: { feld: "kz45", seite: "haben" },
+  OSS: { feld: "kz45", seite: "haben" },
   Steuerfrei: { feld: "kz48", seite: "haben" },
   IGL: { feld: "kz41", seite: "haben" },
   Ausfuhr: { feld: "kz43", seite: "haben" },
@@ -98,6 +99,8 @@ function steuerkonto(
       return { steuer: "tax86", seite: "haben", bemessung: "kz86" };
     case a.ustNichtFaellig[1900]:
     case a.ustNichtFaellig[700]:
+    // OSS-Steuer des Bestimmungslandes: Meldung an das BZSt, keine Kennzahl der Voranmeldung
+    case a.ustOss:
       return null;
     case a.vorsteuer[1900]:
     case a.vorsteuer[700]:

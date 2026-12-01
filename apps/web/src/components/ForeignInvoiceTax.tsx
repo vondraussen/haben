@@ -21,7 +21,8 @@ export const FOREIGN = new Set<TaxTreatment>(["reverse_charge", "drittland", "eu
  * strukturierte Vorschrift, die das Formular nicht abfragt; der Server lehnt sie ab, also werden sie nicht angeboten.
  */
 function offeredTreatments(kleinunternehmer: boolean): TaxTreatment[] {
-  const all = Object.keys(TAX_TREATMENTS) as TaxTreatment[];
+  // OSS braucht Land und Leistungstag, die das Formular nicht abfragt (docs/adr/oss-union-regelung.md, Schritt 2)
+  const all = (Object.keys(TAX_TREATMENTS) as TaxTreatment[]).filter((key) => key !== "oss_fernverkauf");
   return kleinunternehmer
     ? all.filter((key) => key === "kleinunternehmer" || key === "nicht_steuerbar" || FOREIGN.has(key))
     : all.filter((key) => key !== "kleinunternehmer");

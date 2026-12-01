@@ -1,10 +1,11 @@
 import type { BasisPoints } from "./money.ts";
 import type { OutgoingTaxDetails } from "./outgoing-tax.ts";
 import { vatTerritory } from "./vat-territories.ts";
+import { ossIssues } from "./oss-saetze.ts";
 import { isValidGermanUstId, normalizeUstId, ustIdAufbauProblem, ustIdProblem } from "./zm.ts";
 
 /**
- * Umsatzsteuerliche Behandlung einer Ausgangsrechnung. Außer „regulaer“ stehen alle Positionen
+ * Umsatzsteuerliche Behandlung einer Ausgangsrechnung. Außer „regulaer“ und „oss_fernverkauf“ stehen alle Positionen
  * auf 0 %; die Behandlung bestimmt Erlöskonto, Kennzahl der Voranmeldung, die Steuerkategorie
  * der E-Rechnung und den Pflichthinweis auf der Rechnung. Der Name (`label`) steht in der Auswahl und bleibt kurz, damit er am
  * Handy nicht abgeschnitten wird; Paragrafen stehen im Hinweis unter der Auswahl (`OutgoingTaxFields.tsx`).
@@ -52,6 +53,15 @@ export const TAX_TREATMENTS = {
     category: "O",
     reasonCode: "VATEX-EU-O",
     note: "Im Inland nicht steuerbare sonstige Leistung (Leistungsort im EU-Ausland).",
+  },
+  // Fernverkauf von Waren an eine Privatperson in einem anderen EU-Mitgliedstaat (§ 3c, § 18j UStG): Steuer und Satz des
+  // Bestimmungslandes (oss-saetze.ts), Meldung in der OSS-Steuererklärung beim BZSt, in Deutschland nicht steuerbar (Kz 45).
+  // Kategorie S mit dem Satz des Landes. Nur in Verbindung mit Land und Leistungstag, siehe treatmentIssues.
+  oss_fernverkauf: {
+    label: "EU-Privatkunde: Ware mit Steuer des Bestimmungslandes (OSS)",
+    category: "S",
+    reasonCode: null,
+    note: null,
   },
   // Lieferung eines Gegenstands an einen Unternehmer in einem anderen EU-Mitgliedstaat (§ 4 Nr. 1 Buchst. b, § 6a UStG):
   // Steuerkategorie K „Intra-community supply“ mit Befreiungscode VATEX-EU-IC (EN 16931, Codeliste VATEX)
@@ -158,10 +168,16 @@ export function treatmentIssues(
     exemptionReason?: string | null;
     /** Storno oder Korrektur: übernimmt die USt-IdNr. der festgeschriebenen Rechnung, die sich nicht mehr berichtigen lässt */
     correctsInvoice?: boolean;
+    /** Nur bei OSS: Land, in dem die Beförderung endet (nicht die Rechnungsanschrift), und Leistungstag (JJJJ-MM-TT) */
+    oss?: { country?: string; postalCode?: string; date: string } | null;
   },
 ): string[] {
   if (treatment === "regulaer") return [];
   const issues: string[] = [];
+  if (treatment === "oss_fernverkauf") {
+    // Sätze des Bestimmungslandes: die Prüfung steht in oss-saetze.ts, die übrigen Behandlungen laufen mit 0 %
+    return input.oss ? ossIssues({ ...input.oss, rates: input.rates }) : ["Für OSS fehlen das Land, in dem die Beförderung endet, und der Leistungstag"];
+  }
   if (input.rates.some((rate) => rate !== 0)) issues.push("Bei der gewählten Umsatzsteuer müssen alle Positionen 0 % haben");
   const country = input.buyerCountry?.toUpperCase();
   // Die Sondergebiets-PLZ öffnet den Drittlandweg. Für EU-Behandlungen gelten die bisherigen Länderprüfungen.

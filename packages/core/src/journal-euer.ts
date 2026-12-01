@@ -300,6 +300,7 @@ export function datevFormelKonto(kontenrahmen: Kontenrahmen, account: string): b
     ...Object.values(a.ustNichtFaellig),
     ...Object.values(a.vorsteuer),
     a.ustRc,
+    a.ustOss,
     a.vorsteuerRc,
     ...Object.values(a.ustIge),
     ...Object.values(a.vorsteuerIge),

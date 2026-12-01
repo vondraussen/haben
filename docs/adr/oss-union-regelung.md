@@ -7,7 +7,7 @@ description: >-
 
 # Plan: OSS (Union-Regelung) für Fernverkäufe an Privatpersonen im EU-Ausland
 
-**Status:** Entwurf, noch nicht abgestimmt. Ein Issue gibt es nicht ([Suche](https://github.com/Speicherstadt/haben/issues?q=OSS%20OR%20Fernverkauf%20OR%20One-Stop)).
+**Status:** Entwurf; Schritt 1 ist umgesetzt, die übrigen sind es nicht, abgestimmt ist noch nichts. Ein Issue gibt es nicht ([Suche](https://github.com/Speicherstadt/haben/issues?q=OSS%20OR%20Fernverkauf%20OR%20One-Stop)).
 **Bezug:** [Rechnungen](../rechnungen.md#umsatzsteuer-auf-der-rechnung), [Umsatzsteuer](../umsatzsteuer.md), [Datenmodell](../architektur-datenmodell.md).
 **Umfang:** Warenlieferungen vom Inland aus an Privatpersonen in einem anderen EU-Mitgliedstaat, Steuer des Bestimmungslandes, Meldung als OSS-Steuererklärung (BZSt, EU-Regelung). Nicht im Umfang: Kleinunternehmer (§ 19a), IOSS, Nicht-EU-Regelung, Marktplatz-Lieferfiktion (§ 3 Abs. 3a), Lager im Ausland.
 
@@ -48,8 +48,8 @@ Griechenland heißt dort `EL`, Nordirland `XI` (nur Waren). Der Steuerbetrag dar
 
 1. **Neue Behandlung `oss_fernverkauf`** („EU-Privatkunde: Ware mit Steuer des Bestimmungslandes (OSS)“) in `TAX_TREATMENTS`. Steuerkategorie der E-Rechnung `S` mit dem Satz des Landes; die B2C-Rechnung braucht keine E-Rechnung, das PDF genügt, die Kategorie wird trotzdem im KoSIT-Test geprüft.
 2. **Verbrauchsland an der Rechnung:** `OutgoingTaxDetails.oss = { country }`, das Land des Endes der Beförderung, vorbelegt aus der Lieferanschrift des Kontakts, nicht aus der Rechnungsanschrift. `vatTerritory` lehnt Sondergebiete und Deutschland ab; Länder nur aus den OSS-Ländern der Importhilfe (ohne DE).
-3. **Satztabelle** `packages/core/src/oss-saetze.ts`: je Land Normalsatz und ermäßigte Sätze in Basispunkten mit Gültigkeit ab Datum, Quelle die EU-Kommission (TEDB). Pflege über den Skill `jahreswerte`; Test: jedes EU-Land außer DE hat einen Eintrag. Eine Position wählt einen Satz aus der Liste des Landes zum Leistungstag; Normalsatz ist die Vorgabe, ermäßigte Sätze wählt der Nutzer je Position (Artikel können später einen Vorgabetyp tragen).
-4. **Buchung:** `revenueTaxCode` und `revenueAccount` kennen die Behandlung; Forderung an Erlöse (SKR03 8320, SKR04 4320) und ein eigenes Konto „Umsatzsteuer im anderen EU-Land“ (SKR04 3817, **SKR03-Nummer noch aus dem Kontenrahmen 2026 zu belegen**). Neuer Steuerschlüssel `OSS` (DATEV 240) im Journal und im DATEV-Export. Die Steuer geht nicht auf 1776/1771 und in keine Kennzahl, die Bemessungsgrundlage in Kz 45.
+3. **Satztabelle** `packages/core/src/oss-saetze.ts`: je Land Normalsatz und weitere Sätze in Basispunkten, ein Stand ab 2026-01-01 (bei einer Satzänderung Stufen mit Datum ergänzen). Pflege über den Skill `jahreswerte`; Test: jedes EU-Land außer DE hat einen Eintrag. Eine Position wählt einen Satz aus der Liste des Landes; Normalsatz ist die Vorgabe, ermäßigte Sätze wählt der Nutzer je Position (Artikel können später einen Vorgabetyp tragen).
+4. **Buchung:** `revenueTaxCode` und `revenueAccount` kennen die Behandlung; Forderung an Erlöse (SKR03 8320, SKR04 4320) und ein eigenes Konto „Umsatzsteuer im anderen EU-Land“ (SKR03 1767, SKR04 3817). Neuer Steuerschlüssel `OSS` im Journal; der DATEV-Export (BU 240) folgt in Schritt 4. Die Steuer geht nicht auf 1776/1771 und in keine Kennzahl, die Bemessungsgrundlage in Kz 45.
 5. **Preise:** Bruttopreise zulassen (`priceMode`), Netto und Steuer aus dem Satz des Landes.
 6. **Einstellung** „Teilnahme am OSS seit …“ in den Firmendaten (Migration, Datum, leer = aus): schaltet die Behandlung frei wie die Kleinunternehmerregelung ihre; für Kleinunternehmer gesperrt (`outgoingTaxIssues`). Ein Kunde mit USt-IdNr. bekommt den Hinweis auf `ig_lieferung`.
 7. **Schwellenwert:** Hinweis im Rechnungseditor und auf der Übersicht, sobald die EU-Fernverkäufe an Privatpersonen im laufenden oder im Vorjahr 10.000 € netto erreichen; bis dahin bleibt „Regulär“ (deutsche Steuer) richtig. Bausteine aus der Gesamtumsatz-Auswertung.
@@ -62,8 +62,8 @@ Griechenland heißt dort `EL`, Nordirland `XI` (nur Waren). Der Steuerbetrag dar
 | # | Inhalt | Prüfung |
 | --- | --- | --- |
 | 0 | Issue und Abstimmung mit dem Maintainer (`vorhaben-klaeren`); Konten, Soll/Ist und Kz 45 mit der Steuerberatung | Antworten auf die offenen Fragen unten |
-| 1 | Kern in `packages/core`: Satztabelle, Behandlung, Steuerschlüssel, Buchung, Kennzahl; noch ohne Oberfläche | Vitest ohne Datenbank: Buchung geht auf, 121,00 € brutto Spanien = 100,00 + 21,00, falscher Satz für das Land wirft, Sondergebiet abgelehnt |
-| 2 | Rechnung: Editor, Firmeneinstellung mit Migration, PDF, API, Entwurf, Angebot, Serie | Postgres-Test der Voranmeldung (OSS nicht in Kz 81/86, nicht in der ZM), Playwright, KoSIT-Beispielrechnung |
+| 1 | **Umgesetzt.** Kern in `packages/core`: Satztabelle, Behandlung `oss_fernverkauf`, Steuerschlüssel `OSS`, Konten, Buchung, Kz 45. In der Oberfläche versteckt (Auswahl, Fremdrechnung); die Dokumentprüfung (`validate.ts`) weist OSS-Rechnungen ab, solange Land und Leistungstag fehlen | `oss.test.ts` ohne Datenbank: Buchung geht auf, 121,00 € brutto Spanien = 100,00 + 21,00, falscher Satz für das Land, Sondergebiet und Kleinunternehmer abgelehnt, nur Kz 45 bei Soll und Ist, Zahlung und Forderungsausfall |
+| 2 | Rechnung: Editor (Zeilen mit Sätzen außer 19/7/0 in `invoiceLineInputSchema` und `validate.ts`, Bruttopreise), `OutgoingTaxDetails.oss`, Firmeneinstellung mit Migration, PDF und E-Rechnung (Hinweis, Kategorie S je Satz), API, Entwurf, Angebot, Serie, die Voranmeldung aus den Nebenbüchern (`vat-figures.ts`, `NACH_RECHNUNGSDATUM`) und die journalbasierten Auswertungen mit eigenen Schlüssellisten (`gesamtumsatz-journal.ts`, `abgleich-beleg.ts`) | Postgres-Test der Voranmeldung (OSS nicht in Kz 81/86, nicht in der ZM), Playwright, KoSIT-Beispielrechnung |
 | 3 | OSS-Seite, CSV-Export, Frist, Schwellenwert-Hinweis | Golden-Test gegen die Beispiele der Importhilfe, Test mit Quartalsgrenze und Griechenland (`EL`) |
 | 4 | Storno und Gutschrift über Quartale (Satzart 6), Fremdwährung, DATEV-Export mit BU 240, Importe | je eigener Test |
 
@@ -71,8 +71,9 @@ Jeder Schritt bringt seine Doku in `rechnungen.md`/`umsatzsteuer.md` mit und str
 
 ## Offene Fragen und Risiken
 
-- **Konten:** SKR03-Nummer des Steuerkontos und Bestätigung von 8320/4320 und BU 240 im DATEV-Kontenrahmen 2026; Haben gleicht Konten vor dem Echtbetrieb mit der Steuerberatung ab.
-- **Voranmeldung:** Kz 45 für OSS-Umsätze laut Anleitung zur UStVA 2026 bestätigen; die Quelle oben ist sekundär.
+- **Konten:** SKR03 1767/8320 und SKR04 3817/4320 stehen im Kern; 1767/3817 nennt DATEV-Dok. 1020263, 8320/4320 die Kontenlisten von buchungssatz.de (Sekundärquelle). Ob Steuerschlüssel 240 (BU 240 im DATEV-Export) und die Konten im Kontenrahmen 2026 unverändert gelten, ist noch zu prüfen; Haben gleicht Konten vor dem Echtbetrieb mit der Steuerberatung ab.
+- **Steuersätze:** Die Tabelle in `oss-saetze.ts` folgt der Tax Foundation (aus TEDB) und weicht bei Litauen und Zypern von zwei anderen Zusammenstellungen ab; die EU-Kommission selbst ließ sich beim Abruf nicht lesen. Vor dem Echtbetrieb gegen TEDB abgleichen.
+- **Voranmeldung:** Kz 45 für OSS-Umsätze nennt DATEV-Dok. 1020263 („Auswertung UStVA Kz 45“); gegen die Anleitung zur UStVA 2026 bestätigen.
 - **Soll/Ist:** ob § 20 UStG (Ist-Versteuerung) für OSS-Umsätze greift oder immer nach Leistungstag gemeldet wird. Annahme im Entwurf: nach Leistungstag, wie `NACH_RECHNUNGSDATUM`; **ungeprüft**.
 - **Wahlrecht und Bindung:** Frist der Anzeige und Mindestdauer der Teilnahme (§ 18j UStG) für den Hilfetext der Einstellung.
 - **Ermäßigte Sätze:** welche Ware in welchem Land ermäßigt ist, entscheidet der Nutzer; Haben prüft nur, ob der Satz im Land existiert.

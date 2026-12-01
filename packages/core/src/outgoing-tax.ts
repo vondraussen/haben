@@ -46,7 +46,8 @@ export function outgoingTaxClassification(treatment: TaxTreatment, details: Outg
       return { kind: "section4", provision: details?.exemption ?? null, ancillary: details?.ancillary ?? null };
     case "reverse_charge":
     case "drittland":
-    case "eu_sonstige": {
+    case "eu_sonstige":
+    case "oss_fernverkauf": {
       const place = details?.foreignPlace;
       const country = place?.country;
       // Ob eine ausländische Steuer anfällt, ändert nicht den ausländischen Leistungsort (§ 1 Abs. 1 Nr. 1 UStG).

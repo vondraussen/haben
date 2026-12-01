@@ -100,6 +100,7 @@ export function ledgerManagedAccounts(kontenrahmen: Kontenrahmen): Map<string, s
       // Geparkte Umsatzsteuer nach § 13b (#2181): Ihr Saldo folgt den Umbuchungen zur Ausführung bzw. Zahlung
       a.ustRcNochNichtEntstanden,
       a.ustRc,
+      a.ustOss,
       a.vorsteuerRc,
       ...Object.values(a.ustIge),
       ...Object.values(a.vorsteuerIge),

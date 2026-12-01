@@ -24,9 +24,13 @@ export const ACCOUNTS = {
       ausfuhr: "8120",
       steuerfrei: "8100",
       kleinunternehmer: "8192",
+      /** DATEV SKR03 8320 „Erlöse aus im anderen EU-Land steuerpflichtigen Lieferungen“ (Fernverkauf an Privatpersonen, Kz 45) */
+      oss_fernverkauf: "8320",
     },
     ust: { 1900: "1776", 700: "1771" },
     ustNichtFaellig: { 1900: "1766", 700: "1761" },
+    /** Wie SKR04 3817: DATEV SKR03 1767 „Umsatzsteuer aus im anderen EU-Land steuerpflichtigen Lieferungen“ (Dok. 1020263) */
+    ustOss: "1767",
     vorsteuer: { 1900: "1576", 700: "1571" },
     /**
      * Zwischenkonto für die Vorsteuer einer Gutschrift, die bereits Bezahltes erstattet (#786): Die Berichtigung wird nach
@@ -105,9 +109,16 @@ export const ACCOUNTS = {
       ausfuhr: "4120",
       steuerfrei: "4100",
       kleinunternehmer: "4184",
+      oss_fernverkauf: "4320",
     },
     ust: { 1900: "3806", 700: "3801" },
     ustNichtFaellig: { 1900: "3816", 700: "3811" },
+    /**
+     * Umsatzsteuer des Bestimmungslandes bei OSS-Fernverkäufen (§ 18j UStG): DATEV-Dok. 1020263, Steuersammelkonto SKR04 3817
+     * „Umsatzsteuer aus im anderen EU-Land steuerpflichtigen Lieferungen“; zählt in keine Kennzahl der Voranmeldung, die
+     * Meldung geht an das BZSt. Immer auf diesem Konto, auch bei Ist-Versteuerung: Die Meldung folgt der Lieferung.
+     */
+    ustOss: "3817",
     vorsteuer: { 1900: "1406", 700: "1401" },
     /** Zwischenkonto wie SKR03 1548; DATEV-Kontenrahmen 2026, SKR04 1434 „Vorsteuer in Folgeperiode/im Folgejahr abziehbar“ */
     vorsteuerNochNichtAbziehbar: "1434",

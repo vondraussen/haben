@@ -59,6 +59,7 @@ describe("Gemeinsame Steuerfelder der Ausgangsbelege", () => {
     expect(options(true).find((option) => option.value === "bauleistung_13b")?.disabledReason).toMatch(/bitte § 19 wählen$/);
   });
 
+  // OSS (oss_fernverkauf) folgt mit dem Editor für Land und Leistungstag (docs/adr/oss-union-regelung.md, Schritt 2)
   it("zeigt jede Behandlung genau einmal, gruppiert nach Inland, EU und außerhalb der EU", () => {
     const groups = treatmentGroups(false);
     expect(groups.map((group) => group.title)).toEqual(["Inland", "EU", "Außerhalb der EU"]);
@@ -66,7 +67,11 @@ describe("Gemeinsame Steuerfelder der Ausgangsbelege", () => {
       options(false)
         .map((option) => option.value)
         .sort(),
-    ).toEqual(Object.keys(TAX_TREATMENTS).sort());
+    ).toEqual(
+      Object.keys(TAX_TREATMENTS)
+        .filter((key) => key !== "oss_fernverkauf")
+        .sort(),
+    );
     expect(groups[2]!.options.map((option) => option.value)).toEqual(["drittland", "ausfuhr"]);
   });
 

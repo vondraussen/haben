@@ -274,6 +274,7 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
       ...Object.values(a.vorsteuerIge),
       ...Object.values(a.ust),
       a.ustRc,
+      a.ustOss,
       ...Object.values(a.ustIge),
       a.ustVorauszahlung,
       a.sondervorauszahlung,
@@ -293,7 +294,10 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     [a.erloese[700], [`${GS}.reducedRateVAT`]],
     [a.erloese[0], [`${GS}.unknownVAT`]],
     // Leistungsort im Ausland: in Deutschland nicht steuerbar; Bauleistung im Inland, der Kunde schuldet die Steuer (§ 13b UStG)
-    ...(["reverse_charge", "drittland", "eu_sonstige"] as const).map((k): [string, EbilanzZiel] => [a.erloeseSonder[k], [`${GS}.untaxable`]]),
+    ...(["reverse_charge", "drittland", "eu_sonstige", "oss_fernverkauf"] as const).map((k): [string, EbilanzZiel] => [
+      a.erloeseSonder[k],
+      [`${GS}.untaxable`],
+    ]),
     [a.erloeseSonder.bauleistung_13b, [`${GS}.UStG13b`]],
     // Steuerfreie Lieferungen mit Vorsteuerabzug: innergemeinschaftlich an Abnehmer mit USt-IdNr. und Ausfuhr
     [a.erloeseSonder.ig_lieferung, [`${GS}.taxExemptUStG4_1b.VIES_ID`]],

@@ -294,7 +294,7 @@ Den Stand in sevDesk rechnet Haben aus den archivierten [Bankumsätzen](#bankums
 
 **Bestätigen** übernimmt den Stand aus sevDesk, **Betrag festlegen** den vom Kontoauszug. Beides ist ein Nachtrag im Änderungsprotokoll; eine spätere Entscheidung ersetzt die frühere.
 
-Bei GmbH und UG steht der bestätigte oder festgelegte Anfangsbestand danach in der [Eröffnungsbuchung](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug) zum Tag nach dem Stichtag als Vorschlag: Banken auf das Bankkonto (SKR03 1200, SKR04 1800), Zahlungsdienstleister auf ihr Verrechnungskonto, gegen 9000 Saldenvorträge; private Konten nicht, ihr Geld gehört nicht der Gesellschaft. **In die Buchung übernehmen** füllt das Formular; gebucht wird erst mit **Buchen**. Konten ohne Entscheidung nennt der Vorschlag, statt sie zu übernehmen. Steht zu dem Tag schon eine Eröffnung, etwa aus dem DATEV-Stapel, entfällt der Vorschlag. Einzelunternehmen brauchen für die EÜR keine Eröffnung der Bank.
+Bei GmbH und UG steht der bestätigte oder festgelegte Anfangsbestand danach in der [Eröffnungsbuchung](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug) zum Tag nach dem Stichtag als Vorschlag: Banken auf das Bankkonto (SKR03 1200, SKR04 1800), Zahlungsdienstleister auf ihr Verrechnungskonto, gegen 9000 Saldenvorträge; private Konten nicht, ihr Geld gehört nicht der Gesellschaft. **In die Buchung übernehmen** ergänzt das Formular, schon getippte Zeilen bleiben; gebucht wird erst mit **Buchen**. Konten ohne Entscheidung nennt der Vorschlag, statt sie zu übernehmen. Steht zu dem Tag schon eine Eröffnung, etwa aus dem DATEV-Stapel, entfällt der Vorschlag.
 
 ### Angebote, Auftragsbestätigungen und Lieferscheine
 

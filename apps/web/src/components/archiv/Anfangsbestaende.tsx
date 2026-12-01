@@ -1,7 +1,7 @@
 import { formatEuro, parseEuro } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
@@ -16,10 +16,11 @@ import { NoticeBanner } from "../NoticeBanner.tsx";
 type Bestand = Awaited<ReturnType<typeof getMigration>>["openingBalances"][number];
 
 /** Was das Ergebnis sagt, in einer Zeile */
-function ergebnisText(a: Bestand): string {
+function ergebnisText(a: Bestand, gmbh: boolean): string {
   switch (a.ergebnis) {
     case "passt":
-      return "passt zum Stand in Haben";
+      // Die Eröffnung nimmt nur Entschiedenes: auch ein passender Stand will dort erst bestätigt sein
+      return gmbh ? "passt zum Stand in Haben, für die Eröffnung noch bestätigen" : "passt zum Stand in Haben";
     case "abweichung":
       return `weicht um ${formatEuro(Math.abs(a.differenz ?? 0))} vom Stand in Haben ab (Haben ${formatEuro(a.haben ?? 0)})`;
     case "unsicher":
@@ -41,6 +42,11 @@ export function Anfangsbestaende({ bestaende, gmbh }: { bestaende: Bestand[]; gm
   const { busy, notice, run } = useAction();
   const [bestaetigen, setBestaetigen] = useState<Bestand | null>(null);
   const [festlegen, setFestlegen] = useState<Bestand | null>(null);
+  // Nach dem Bestätigen fällt der Knopf weg; der Fokus geht auf die Zeile des Kontos statt verloren
+  const [fokus, setFokus] = useState<string | null>(null);
+  useEffect(() => {
+    if (fokus) document.getElementById(`anfangsbestand-${fokus}`)?.focus();
+  }, [fokus, bestaende]);
   if (bestaende.length === 0) return null;
   const stichtag = bestaende[0]!.stichtag;
 
@@ -49,6 +55,7 @@ export function Anfangsbestaende({ bestaende, gmbh }: { bestaende: Bestand[]; gm
       setBestaetigen(null);
       await decide({ data: { bankAccountId: a.bankAccountId, stichtag: a.stichtag, art: "confirmed", betrag: a.sevdesk, gesehen: a.sevdesk } });
       await router.invalidate();
+      setFokus(a.bankAccountId);
     });
 
   return (
@@ -69,9 +76,9 @@ export function Anfangsbestaende({ bestaende, gmbh }: { bestaende: Bestand[]; gm
               <span className={ok ? "ok" : "open"} aria-hidden="true">
                 <Icon name={ok ? "check" : "alert"} />
               </span>
-              <span className="stack" style={{ gap: 4 }}>
+              <span className="stack" style={{ gap: 4 }} id={`anfangsbestand-${a.bankAccountId}`} tabIndex={-1}>
                 <span>
-                  {a.name}: <span className="amount">{formatEuro(a.sevdesk)}</span>, {ergebnisText(a)}
+                  {a.name}: <span className="amount">{formatEuro(a.sevdesk)}</span>, {ergebnisText(a, gmbh)}
                   <span className="visually-hidden">{ok ? " – erfüllt" : " – offen"}</span>
                 </span>
                 {/* Absätze, keine Liste: li in .checks wären selbst Zeilen des Rasters */}
@@ -84,11 +91,11 @@ export function Anfangsbestaende({ bestaende, gmbh }: { bestaende: Bestand[]; gm
               </span>
               <span className="actions">
                 {a.ergebnis !== "bestaetigt" && (
-                  <button type="button" className="btn btn-sm" onClick={() => setBestaetigen(a)} disabled={busy} aria-label={`${a.name} bestätigen`}>
+                  <button type="button" className="btn btn-sm" onClick={() => setBestaetigen(a)} disabled={busy} aria-label={`Bestätigen: ${a.name}`}>
                     Bestätigen
                   </button>
                 )}
-                <button type="button" className="btn btn-sm" onClick={() => setFestlegen(a)} disabled={busy} aria-label={`Betrag für ${a.name} festlegen`}>
+                <button type="button" className="btn btn-sm" onClick={() => setFestlegen(a)} disabled={busy} aria-label={`Betrag festlegen: ${a.name}`}>
                   Betrag festlegen
                 </button>
               </span>
@@ -149,9 +156,7 @@ function Festlegen({ bestand, onClose }: { bestand: Bestand; onClose: () => void
           {bestand.haben === null ? "" : `, Haben ${formatEuro(bestand.haben)}`}.
         </p>
         <Field label="Stand am Stichtag" error={error("betrag")}>
-          {(control) => (
-            <input {...control} inputMode="decimal" className="amount" value={betrag} onChange={(e) => setBetrag(e.target.value)} required autoFocus />
-          )}
+          {(control) => <input {...control} className="amount" value={betrag} onChange={(e) => setBetrag(e.target.value)} required autoFocus />}
         </Field>
         <Field label="Notiz (optional)" hint="Etwa woher der Betrag stammt">
           {(control) => <input {...control} value={notiz} onChange={(e) => setNotiz(e.target.value)} maxLength={500} />}

@@ -61,7 +61,7 @@ function ManualEntryForm({ data }: { data: Data }) {
   const [kind, setKind] = useState<ManualKind>("umbuchung");
   const [date, setDate] = useState(data.today);
   const [description, setDescription] = useState("");
-  const { rows, update, addRow, entfernen, ersetzen } = useZeilen();
+  const { rows, update, addRow, entfernen, uebernehmen } = useZeilen();
 
   const gmbh = isKapitalgesellschaft(data.rechtsform);
   // Steuerschlüssel gibt es für Umbuchungen, nicht als Kleinunternehmer (§ 19 Abs. 1 UStG)
@@ -99,7 +99,7 @@ function ManualEntryForm({ data }: { data: Data }) {
   function uebernehmeSevdesk() {
     if (!data.sevdeskEroeffnung) return;
     const { zeilen } = data.sevdeskEroeffnung;
-    ersetzen((firstKey) => sevdeskEroeffnungZeilen(zeilen, firstKey));
+    uebernehmen((firstKey) => sevdeskEroeffnungZeilen(zeilen, firstKey));
     setDate(data.sevdeskEroeffnung.datum);
     if (!description.trim()) setDescription("Eröffnung Bankbestände");
   }

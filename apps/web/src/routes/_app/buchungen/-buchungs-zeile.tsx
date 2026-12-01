@@ -21,7 +21,7 @@ export interface Row {
 
 export const emptyRow = (key: number): Row => ({ key, account: "", accountText: "", debit: "", credit: "", taxCode: "" });
 
-/** Zeilen des Formulars mit fortlaufenden Schlüsseln: ändern, anhängen, entfernen, alle ersetzen */
+/** Zeilen des Formulars mit fortlaufenden Schlüsseln: ändern, anhängen, entfernen, Vorschlag übernehmen */
 export function useZeilen() {
   const [rows, setRows] = useState<Row[]>([emptyRow(1), emptyRow(2)]);
   const [nextKey, setNextKey] = useState(3);
@@ -33,10 +33,10 @@ export function useZeilen() {
       setNextKey((k) => k + 1);
     },
     entfernen: (key: number) => setRows((current) => current.filter((r) => r.key !== key)),
-    /** Alle Zeilen ersetzen; `bauen` bekommt den ersten freien Schlüssel */
-    ersetzen: (bauen: (firstKey: number) => Row[]) => {
+    /** Vorschlag übernehmen: leere Zeilen weichen ihm, schon getippte bleiben davor stehen; `bauen` bekommt den ersten freien Schlüssel */
+    uebernehmen: (bauen: (firstKey: number) => Row[]) => {
       const neu = bauen(nextKey);
-      setRows(neu);
+      setRows((current) => [...current.filter((r) => r.account || r.accountText || r.debit || r.credit), ...neu]);
       setNextKey(nextKey + neu.length);
     },
   };

@@ -46,7 +46,7 @@ export function Anfangsbestaende({ bestaende, gmbh }: { bestaende: Bestand[]; gm
   const [fokus, setFokus] = useState<string | null>(null);
   useEffect(() => {
     if (fokus) document.getElementById(`anfangsbestand-${fokus}`)?.focus();
-  }, [fokus, bestaende]);
+  }, [fokus]);
   if (bestaende.length === 0) return null;
   const stichtag = bestaende[0]!.stichtag;
 

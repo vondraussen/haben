@@ -80,7 +80,14 @@ export interface IgErwerbSource extends InputTaxSource {
  * erfolgt der Ausweis in Kz 60 bereits mit der Rechnung, nicht erst bei Zahlung (DATEV-Dok. 1007335, Abschn. 3.1 zu
  * SKR03 8337 / SKR04 4337; #1934).
  */
-export const NACH_RECHNUNGSDATUM = ["reverse_charge", "bauleistung_13b", "ig_lieferung", "drittland", "eu_sonstige"] as const satisfies readonly TaxTreatment[];
+export const NACH_RECHNUNGSDATUM = [
+  "reverse_charge",
+  "bauleistung_13b",
+  "ig_lieferung",
+  "drittland",
+  "eu_sonstige",
+  "oss_fernverkauf",
+] as const satisfies readonly TaxTreatment[];
 
 /**
  * Kennzahlen der Voranmeldung aus dem Journal (#542, #1116, docs/adr/journal-als-quelle.md). Die Listen (revenue,

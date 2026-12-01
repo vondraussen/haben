@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeInvoiceTotals } from "./invoice.ts";
 import { kennzahlenAusJournal } from "./journal-kennzahlen.ts";
-import { OSS_SAETZE, ossIssues, ossLandCode, ossNormalsatz } from "./oss-saetze.ts";
+import { OSS_SAETZE, ossIssues, ossLandCode, ossLineRate, ossSaetze } from "./oss-saetze.ts";
 import { ACCOUNTS, invoicePaymentPosting, invoicePosting, invoiceWriteOffPosting, revenueTaxCode, type Kontenrahmen } from "./posting.ts";
 import { EU_COUNTRIES, treatmentIssues } from "./treatment.ts";
 import { outgoingTaxIssues } from "./outgoing-tax-policy.ts";
@@ -14,9 +14,16 @@ const spanien = () => computeInvoiceTotals([{ quantity: 1000, unitPrice: 12100, 
 describe("Sätze der Mitgliedstaaten", () => {
   it("kennt jeden EU-Staat außer Deutschland, mit dem Normalsatz zuerst", () => {
     expect(Object.keys(OSS_SAETZE).sort()).toEqual([...EU_COUNTRIES].filter((c) => c !== "DE").sort());
-    expect(ossNormalsatz("ES")).toBe(2100);
-    expect(ossNormalsatz("FI")).toBe(2550);
-    expect(ossNormalsatz("DE")).toBeNull();
+    expect(ossSaetze("ES")[0]).toBe(2100);
+    expect(ossSaetze("fi")[0]).toBe(2550);
+    expect(ossSaetze("DE")).toEqual([]);
+  });
+
+  it("setzt beim Wechsel des Landes den Satz der Position: bleibt, wenn das Land ihn hat, sonst Normalsatz", () => {
+    expect(ossLineRate("ES", 1900)).toBe(2100);
+    expect(ossLineRate("FR", 1000)).toBe(1000);
+    expect(ossLineRate("ES", 2100)).toBe(2100);
+    expect(ossLineRate(undefined, 1900)).toBe(1900);
   });
 
   it("schreibt Griechenland für das BZSt EL", () => {
@@ -60,8 +67,10 @@ describe("ossIssues", () => {
 describe("treatmentIssues für OSS", () => {
   it("verlangt Land und Leistungstag und prüft statt 0 % die Sätze des Landes", () => {
     expect(treatmentIssues("oss_fernverkauf", { rates: [2100] })).toHaveLength(1);
-    expect(treatmentIssues("oss_fernverkauf", { rates: [2100], oss: { country: "ES", date: "2026-03-01" } })).toEqual([]);
-    expect(treatmentIssues("oss_fernverkauf", { rates: [1900], oss: { country: "ES", date: "2026-03-01" } })).toHaveLength(1);
+    expect(treatmentIssues("oss_fernverkauf", { rates: [2100], foreignPlace: { country: "ES", noForeignVat: false }, serviceDate: "2026-03-01" })).toEqual([]);
+    expect(treatmentIssues("oss_fernverkauf", { rates: [1900], foreignPlace: { country: "ES", noForeignVat: false }, serviceDate: "2026-03-01" })).toHaveLength(
+      1,
+    );
   });
 
   it("sperrt Kleinunternehmer", () => {

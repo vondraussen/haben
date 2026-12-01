@@ -1,4 +1,4 @@
-import { type Discount, discountedLineAmount, lineAmount, lineDiscountAmount, type TaxTreatment, lineSubtotals } from "@haben/core";
+import { type Discount, discountedLineAmount, lineAmount, lineDiscountAmount, showsTax, type TaxTreatment, lineSubtotals } from "@haben/core";
 import { belegText } from "./format.ts";
 import type { Texts } from "./i18n.ts";
 import type { InvoiceDocumentLine } from "./types.ts";
@@ -44,7 +44,7 @@ export function sheetLines<L extends InvoiceDocumentLine>(
       ...belegText("detail", line.detail),
       quantity: t.quantity(line.quantity, line.unit),
       unitPrice: line.hidePrice ? "" : t.money(line.unitPrice),
-      rate: treatment === "regulaer" ? t.rate(line.taxRate) : "–",
+      rate: showsTax(treatment) ? t.rate(line.taxRate) : "–",
       net: line.hidePrice ? "" : t.money(columnAmount(line, gross)),
       discount: line.hidePrice ? null : lineDiscountText(line, t),
       ...(subtotal === null || subtotal === undefined ? {} : { subtotal: { label: t.subtotal, value: t.money(subtotal) } }),

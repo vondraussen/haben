@@ -1,4 +1,13 @@
-import { planShareLabel, type Discount, type InvoiceTotals, type PriceMode, type QuoteLineKind, type ScheduledRow, type TaxTreatment } from "@haben/core";
+import {
+  planShareLabel,
+  showsTax,
+  type Discount,
+  type InvoiceTotals,
+  type PriceMode,
+  type QuoteLineKind,
+  type ScheduledRow,
+  type TaxTreatment,
+} from "@haben/core";
 import { texts, type Language, type Texts } from "./i18n.ts";
 import { asDraft, documentPdfData, draftFilename, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, type DraftPdf } from "./pdf.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
@@ -58,7 +67,7 @@ export function quoteDetails(doc: QuoteDocument, t: Texts): MetaZeile[] {
 /** Zahlungsplan für die Vorlage: je Zeile Bezeichnung, Fälligkeit, Anteil und Betrag; null ohne Plan */
 export function planPdfData(doc: QuoteDocument, t: Texts) {
   if (!doc.paymentPlan || doc.paymentPlan.length === 0) return null;
-  const taxed = (doc.taxTreatment ?? "regulaer") === "regulaer";
+  const taxed = showsTax(doc.taxTreatment ?? "regulaer");
   const netPrices = !showsGrossPrices(doc);
   return {
     title: t.plan.title,

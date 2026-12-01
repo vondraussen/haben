@@ -13,7 +13,9 @@ import {
   parseDiscount,
   planSchedule,
   quoteLineKindProblem,
+  treatmentIssues,
   section4Note,
+  showsTax,
   skontoProblem,
   type Discount,
   type InvoiceTotals,
@@ -43,7 +45,7 @@ export function editorLines(state: InvoiceEditorState) {
   const customerAbschlaege = abschlaege.filter((a) => a.contactId === contactId);
   const customerQuotes = quotes.filter((q) => q.contactId === contactId);
   const deducted = schluss ? customerAbschlaege.filter((a) => deducts.includes(a.id)) : [];
-  const special = taxTreatment !== "regulaer";
+  const special = !showsTax(taxTreatment);
   /** Bruttopreise nur mit Steuerausweis; ohne sind netto und brutto gleich */
   const grossPrices = !special && priceMode === "brutto";
   const currencyCode = currency.trim().toUpperCase();
@@ -133,6 +135,7 @@ export function editorPayment(
     discountText,
     editable,
     exemptionReason,
+    issueDate,
     kind,
     kleinunternehmer,
     paidOn,
@@ -140,6 +143,8 @@ export function editorPayment(
     paymentMethod,
     planRows,
     quote,
+    serviceFrom,
+    serviceTo,
     skontoRows,
     taxDetails,
     taxTreatment,
@@ -166,7 +171,16 @@ export function editorPayment(
   const planPreview = plan.valid && plan.rows.length > 0 ? planSchedule(plan.rows, planAmounts, grossPrices ? "brutto" : "netto") : [];
   const planIssue = !plan.valid || (plan.rows.length > 0 && planPreview.some((r) => r.rates.some((x) => x.amount < 0)));
   const taxNote = taxTreatment === "steuerfrei" ? (section4Note(taxDetails?.exemption) ?? exemptionReason) : exemptionReason;
-  const taxIssues = editable ? outgoingTaxIssues(taxTreatment, taxDetails, kleinunternehmer) : [];
+  // Bei OSS prüft schon der Editor, ob Land und Sätze der Positionen zusammenpassen, wie das Festschreiben (treatmentIssues)
+  const ossIssues =
+    editable && taxTreatment === "oss_fernverkauf"
+      ? treatmentIssues(taxTreatment, {
+          rates: counted.map((l) => l.taxRate),
+          foreignPlace: taxDetails?.foreignPlace,
+          serviceDate: serviceTo || serviceFrom || issueDate,
+        })
+      : [];
+  const taxIssues = editable ? [...outgoingTaxIssues(taxTreatment, taxDetails, kleinunternehmer), ...ossIssues] : [];
   return {
     lastschrift,
     alreadyPaid,

@@ -66,6 +66,7 @@ export * from "./vat-territories.ts";
 export * from "./gesamtumsatz.ts";
 export * from "./outgoing-tax.ts";
 export * from "./outgoing-tax-policy.ts";
+export * from "./oss-saetze.ts";
 export * from "./holidays.ts";
 export * from "./liquiditaet.ts";
 export * from "./liquiditaet-darlehen.ts";

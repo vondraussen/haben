@@ -17,6 +17,7 @@ import {
   paymentPlanSchema,
   planProblem,
   planSchedule,
+  lineRateProblem,
   quoteLineKindProblem,
   type Discount,
   type InvoiceCalculation,
@@ -115,6 +116,10 @@ export const quoteDraftSchema = z
     lines.forEach((line, i) => {
       const problem = lineDiscountProblem(line);
       if (problem) ctx.addIssue({ code: "custom", message: `Position ${i + 1}: ${problem}`, path: ["lines", i, "discount"] });
+    });
+    lines.forEach((line, i) => {
+      const problem = lineRateProblem(d.taxTreatment, line.taxRate);
+      if (problem) ctx.addIssue({ code: "custom", message: `Position ${i + 1}: ${problem}`, path: ["lines", i, "taxRate"] });
     });
     const kindProblem = quoteLineKindProblem(lines);
     if (kindProblem) ctx.addIssue({ code: "custom", message: kindProblem, path: ["lines"] });
@@ -481,6 +486,7 @@ export async function quoteIssues(id: string): Promise<string[]> {
       buyerPostalCode: contact?.plz,
       foreignPlace: quote.taxDetails?.foreignPlace,
       exemptionReason: quote.exemptionReason,
+      serviceDate: quote.serviceTo ?? quote.serviceFrom ?? quote.issueDate,
     }),
   );
   if (quote.taxTreatment === "steuerfrei" && !quote.exemptionReason) issues.push("Befreiungsvorschrift fehlt");

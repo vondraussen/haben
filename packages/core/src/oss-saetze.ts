@@ -54,9 +54,15 @@ export function ossLandCode(country: string): string {
   return country === "GR" ? "EL" : country;
 }
 
-/** Normalsatz des Verbrauchslandes, null wenn dort kein OSS möglich ist */
-export function ossNormalsatz(country: string): BasisPoints | null {
-  return OSS_SAETZE[country]?.[0] ?? null;
+/** Sätze des Verbrauchslandes, der Normalsatz zuerst; leer, wenn dort kein OSS möglich ist */
+export function ossSaetze(country: string | null | undefined): readonly BasisPoints[] {
+  return OSS_SAETZE[country?.trim().toUpperCase() ?? ""] ?? [];
+}
+
+/** Satz einer Position nach einem Wechsel von Behandlung oder Land: bleibt, wenn das Land ihn hat, sonst dessen Normalsatz; ohne Land unverändert */
+export function ossLineRate(country: string | null | undefined, current: BasisPoints): BasisPoints {
+  const saetze = ossSaetze(country);
+  return saetze.length === 0 || saetze.includes(current) ? current : saetze[0]!;
 }
 
 /**

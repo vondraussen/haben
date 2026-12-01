@@ -1,4 +1,4 @@
-import { convertPrice, formatDecimal, parseEuro, type UnitLabel } from "@haben/core";
+import { convertPrice, formatDecimal, parseEuro, type TaxRate, type UnitLabel } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { emptyLine, type LineState, type ParsedLine } from "../lib/editor-lines.ts";
 import { saveArticle } from "../server/functions/articles.ts";
@@ -30,7 +30,7 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
               itemNumber: article.number,
               unit: article.unit as UnitLabel,
               unitPrice: articlePrice(article),
-              taxRate: special ? 0 : (article.taxRate as 1900 | 700 | 0),
+              taxRate: special ? 0 : article.taxRate,
               arbeitskosten: article.arbeitskosten,
             }
           : line,
@@ -51,7 +51,8 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
         detail: line.detail,
         number: line.itemNumber,
         unit: line.unit,
-        taxRate: special ? 1900 : line.taxRate,
+        // Der Katalog kennt nur 19, 7 und 0 %; die Positionen mit dem Satz eines Lieferlands (OSS) bieten das Speichern nicht an
+        taxRate: special ? 1900 : (line.taxRate as TaxRate),
         priceIncludesTax: grossPrices,
         arbeitskosten: line.arbeitskosten,
         ...(price === null ? {} : { unitPrice: price }),
@@ -71,7 +72,7 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
             detail: p.detail,
             unit: p.unit,
             unitPrice: p.unitPrice,
-            taxRate: p.taxRate,
+            taxRate: p.taxRate as TaxRate,
             priceIncludesTax: grossPrices,
             arbeitskosten: p.arbeitskosten,
           },
@@ -84,7 +85,7 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
   /** Position aus dem Katalog; ersetzt eine noch leere einzige Zeile, sonst wird angehängt */
   function insertArticle(article: ArticleOption) {
     const line: LineState = {
-      ...emptyLine(article.unit as UnitLabel, special ? 0 : (article.taxRate as 1900 | 700 | 0)),
+      ...emptyLine(article.unit as UnitLabel, special ? 0 : article.taxRate),
       description: article.description,
       detail: article.detail,
       itemNumber: article.number,

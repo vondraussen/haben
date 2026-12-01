@@ -1,6 +1,15 @@
-import { continuesQuoteBlock, discountedLineAmount, formatEuro, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, lineSubtotals } from "@haben/core";
+import { continuesQuoteBlock, discountedLineAmount, formatEuro, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, lineSubtotals, TAX_RATES } from "@haben/core";
 import type { ReactNode } from "react";
-import { emptyLine, type LineState, type PositionsFeld, positionsFehler, positionsSchluessel, sameText } from "../lib/editor-lines.ts";
+import {
+  emptyLine,
+  type LineState,
+  lineRateOptions,
+  type PositionsFeld,
+  positionsFehler,
+  positionsSchluessel,
+  rateLabel,
+  sameText,
+} from "../lib/editor-lines.ts";
 import { unitOptions } from "../lib/units.ts";
 import {
   type Griff,
@@ -200,9 +209,10 @@ function zellenFehler(editor: InvoiceEditorModel, line: LineState) {
 
 function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; index: number; subtotal: number | null; alone: boolean; griff: ReactNode }) {
   const { editor, line, index, subtotal, alone, griff } = props;
-  const { amountLabel, markTouched, parsed, quote, special, units, updateLine } = editor;
+  const { amountLabel, markTouched, parsed, quote, special, taxDetails, taxTreatment, units, updateLine } = editor;
   const p = parsed[index]!;
   const { meldung, zelle } = zellenFehler(editor, line);
+  const rateOptions = lineRateOptions(taxTreatment, taxDetails?.foreignPlace?.country, line.taxRate);
   return (
     <div className="line-row with-discount">
       {line.heading !== null && <LineHeading index={index} value={line.heading} onChange={(heading) => updateLine(line.key, { heading })} />}
@@ -265,11 +275,13 @@ function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; ind
           aria-label={`Steuersatz Position ${index + 1}`}
           value={line.taxRate}
           disabled={special}
-          onChange={(e) => updateLine(line.key, { taxRate: Number(e.target.value) as 1900 | 700 | 0 })}
+          onChange={(e) => updateLine(line.key, { taxRate: rateOptions.find((rate) => String(rate) === e.target.value) ?? line.taxRate })}
         >
-          <option value={1900}>19 %</option>
-          <option value={700}>7 %</option>
-          <option value={0}>0 %</option>
+          {rateOptions.map((rate) => (
+            <option key={rate} value={rate}>
+              {rateLabel(rate)}
+            </option>
+          ))}
         </select>
       </LineCell>
       <LineAmount label={amountLabel}>{p.valid ? formatEuro(discountedLineAmount(p)) : "–"}</LineAmount>
@@ -347,7 +359,7 @@ function LineActions({ editor, line, index, p }: { editor: InvoiceEditorModel; l
   );
   return (
     <div className="line-actions">
-      {!inCatalog && (
+      {!inCatalog && (TAX_RATES as readonly number[]).includes(p.taxRate) && (
         <button
           type="button"
           className="btn btn-ghost btn-icon"

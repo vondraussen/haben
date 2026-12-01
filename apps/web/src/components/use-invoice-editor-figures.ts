@@ -1,5 +1,5 @@
-import type { TaxTreatment } from "@haben/core";
-import { useMemo } from "react";
+import { ossLineRate, showsTax, TAX_RATES, type TaxTreatment } from "@haben/core";
+import { useEffect, useMemo } from "react";
 import { POSITIONS_FELDER, positionsSchluessel } from "../lib/editor-lines.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { einzigerAnsprechpartner } from "../lib/invoice.ts";
@@ -12,7 +12,16 @@ import type { InvoiceEditorState } from "./use-invoice-editor-state.ts";
 // Aus dem Eingabestand abgeleitet: Summen, Nummer, Fälligkeit, Prüfung der Felder; dazu die Auswahl, die weitere Felder mitsetzt
 
 export function useInvoiceEditorFigures(state: InvoiceEditorState) {
-  const { contactId, contacts, markTouched, setAttempted } = state;
+  const { contactId, contacts, markTouched, setAttempted, setLines, taxDetails, taxTreatment } = state;
+  // Bei OSS trägt jede Position einen Satz des Lieferlands: bleibt er, wenn das Land ihn hat, sonst der Normalsatz
+  const ossCountry = taxTreatment === "oss_fernverkauf" ? taxDetails?.foreignPlace?.country : undefined;
+  useEffect(() => {
+    if (taxTreatment !== "oss_fernverkauf") return;
+    setLines((prev) => {
+      const next = prev.map((line) => ({ ...line, taxRate: ossLineRate(ossCountry, line.taxRate) }));
+      return next.every((line, i) => line.taxRate === prev[i]!.taxRate) ? prev : next;
+    });
+  }, [ossCountry, taxTreatment, setLines]);
   const contact = contacts.find((c) => c.id === contactId) ?? null;
   const contactChoices: ContactChoice[] = useMemo(
     () =>
@@ -75,8 +84,11 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
 
   function chooseTreatment(value: TaxTreatment) {
     touch(setTaxTreatment)(value);
-    // Ohne Steuerausweis stehen alle Positionen auf 0 %
-    if (value !== "regulaer") setLines((prev) => prev.map((line) => ({ ...line, taxRate: 0 })));
+    // Ohne Steuerausweis stehen alle Positionen auf 0 %; zurück zu regulär passt ein Satz eines anderen Landes nicht mehr.
+    // Bei OSS setzt useInvoiceEditorFigures die Sätze, sobald das Land feststeht.
+    if (!showsTax(value)) setLines((prev) => prev.map((line) => ({ ...line, taxRate: 0 })));
+    else if (value === "regulaer")
+      setLines((prev) => prev.map((line) => ({ ...line, taxRate: (TAX_RATES as readonly number[]).includes(line.taxRate) ? line.taxRate : 1900 })));
   }
 
   /** saved: gerade im Dialog angelegt, steht also noch nicht in contacts */

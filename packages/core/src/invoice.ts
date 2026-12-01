@@ -2,6 +2,7 @@ import { z } from "zod/mini";
 import type { Einheit } from "./einheit.ts";
 import { inBasisPoints, inCents, inMillis } from "./einheit-schema.ts";
 import { roundHalfAwayFromZero, taxIncluded, taxOf, type BasisPoints, type Cents } from "./money.ts";
+import { OSS_SAETZE } from "./oss-saetze.ts";
 import { discountBasis, discountedLineAmount, netOf, splitDocumentDiscount, type Discount, type DocumentAllowance } from "./rabatt.ts";
 
 /** Mengen als ganze Tausendstel: 152 Std. = 152000, 0,5 Tage = 500. */
@@ -11,6 +12,12 @@ export const TAX_RATES = [1900, 700, 0] as const;
 
 /** Unterstützte Steuersätze in Basispunkten */
 export type TaxRate = (typeof TAX_RATES)[number];
+
+/**
+ * Sätze, die eine Position tragen darf: die deutschen und die der Mitgliedstaaten bei OSS. Zu welcher Behandlung und
+ * welchem Land der Satz passt, prüfen `lineRateProblem` und `treatmentIssues`.
+ */
+export const LINE_TAX_RATES: ReadonlySet<number> = new Set([...TAX_RATES, ...Object.values(OSS_SAETZE).flat()]);
 
 export const UNITS = {
   "Std.": "HUR",
@@ -34,7 +41,9 @@ export const invoiceLineInputSchema = z.object({
   // Feste (UNITS) oder eigene Einheit (#748); ob es die eigene gibt, prüft der Server
   unit: z.string().check(z.trim(), z.minLength(1, "Einheit fehlt"), z.maxLength(10, "Einheit höchstens 10 Zeichen")),
   unitPrice: inCents(z.int().check(z.minimum(-LINE_UNIT_PRICE_MAX), z.maximum(LINE_UNIT_PRICE_MAX))),
-  taxRate: inBasisPoints(z.literal(TAX_RATES)),
+  taxRate: inBasisPoints(
+    z.int().check(z.refine((rate) => LINE_TAX_RATES.has(rate), "Ungültige Option: erwartet eine von 1900|700|0, bei OSS ein Satz des Lieferlands")),
+  ),
 });
 
 export type InvoiceLineInput = z.infer<typeof invoiceLineInputSchema>;

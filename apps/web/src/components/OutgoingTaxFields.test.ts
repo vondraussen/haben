@@ -2,7 +2,8 @@ import { type OutgoingTaxDetails, outgoingTaxIssues, section4Note, TAX_TREATMENT
 import { type ComponentProps, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { OutgoingTaxFields, treatmentGroups, treatmentHint } from "./OutgoingTaxFields.tsx";
+import { OutgoingTaxFields, treatmentGroups } from "./OutgoingTaxFields.tsx";
+import { treatmentHint } from "./treatment-hint.ts";
 
 const details: OutgoingTaxDetails = { exemption: null, ancillary: null, foreignPlace: null, assetDisposal: false };
 
@@ -59,18 +60,15 @@ describe("Gemeinsame Steuerfelder der Ausgangsbelege", () => {
     expect(options(true).find((option) => option.value === "bauleistung_13b")?.disabledReason).toMatch(/bitte § 19 wählen$/);
   });
 
-  // OSS (oss_fernverkauf) folgt mit dem Editor für Land und Leistungstag (docs/adr/oss-union-regelung.md, Schritt 2)
-  it("zeigt jede Behandlung genau einmal, gruppiert nach Inland, EU und außerhalb der EU", () => {
-    const groups = treatmentGroups(false);
+  it("zeigt jede Behandlung genau einmal, gruppiert nach Inland, EU und außerhalb der EU; OSS nur, wo es angeboten wird", () => {
+    const groups = treatmentGroups(false, true);
     expect(groups.map((group) => group.title)).toEqual(["Inland", "EU", "Außerhalb der EU"]);
-    expect(
-      options(false)
-        .map((option) => option.value)
-        .sort(),
-    ).toEqual(
-      Object.keys(TAX_TREATMENTS)
-        .filter((key) => key !== "oss_fernverkauf")
-        .sort(),
+    expect(groups.flatMap((group) => group.options.map((option) => option.value)).sort()).toEqual(Object.keys(TAX_TREATMENTS).sort());
+    // Serienvorlage und Übernahme einer Fremdrechnung bieten OSS nicht an: Sie kennen weder Land noch Leistungstag
+    expect(treatmentGroups(false).flatMap((group) => group.options.map((option) => option.value))).not.toContain("oss_fernverkauf");
+    // Als Kleinunternehmer gesperrt, mit demselben Satz wie der Fehler beim Speichern
+    expect(treatmentGroups(true, true)[1]!.options.find((option) => option.value === "oss_fernverkauf")?.disabledReason).toBe(
+      outgoingTaxIssues("oss_fernverkauf", null, true)[0],
     );
     expect(groups[2]!.options.map((option) => option.value)).toEqual(["drittland", "ausfuhr"]);
   });

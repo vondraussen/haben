@@ -224,6 +224,8 @@ export function InvoiceTaxFields({ editor, territoryDescription }: { editor: Inv
         reasonError={error("exemption")}
         onTreatmentChange={chooseTreatment}
         onDetailsChange={touch(setTaxDetails)}
+        oss
+        defaultCountry={contact?.land}
         onReasonChange={touch(setExemptionReason)}
       />
       {!special && (

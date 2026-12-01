@@ -6,7 +6,7 @@ import { vatTerritory } from "./vat-territories.ts";
 export interface OutgoingTaxDetails {
   exemption: Section4Provision | null;
   ancillary: boolean | null;
-  /** Tatsächlicher Leistungsort; noForeignVat bestätigt gesondert, dass keine ausländische Steuer auszuweisen ist. */
+  /** Tatsächlicher Leistungsort; noForeignVat bestätigt gesondert, dass keine ausländische Steuer auszuweisen ist. Bei OSS das Land des Verbrauchs, `noForeignVat` ist dort false. */
   foreignPlace: { country: string; postalCode?: string; noForeignVat: boolean } | null;
   assetDisposal: boolean;
 }
@@ -21,7 +21,7 @@ export function outgoingTaxDetailConflict(
   const b = second?.exemption;
   if (treatment === "steuerfrei" && a && b && (a.number !== b.number || (a.letter || "") !== (b.letter || ""))) return "exemption";
   if (
-    (treatment === "reverse_charge" || treatment === "drittland" || treatment === "eu_sonstige") &&
+    (treatment === "reverse_charge" || treatment === "drittland" || treatment === "eu_sonstige" || treatment === "oss_fernverkauf") &&
     first?.foreignPlace &&
     second?.foreignPlace &&
     (first.foreignPlace.country !== second.foreignPlace.country ||

@@ -127,6 +127,13 @@ export async function datevExport(
     : [];
   const byEntry = new Map<string, typeof lines>();
   for (const line of lines) byEntry.set(line.entryId, [...(byEntry.get(line.entryId) ?? []), line]);
+  // DATEV rechnet auf den OSS-Konten mit EU-Land und Steuersatz je Buchung (Spalten „EU-Mitgliedstaat“ und „EU-Steuersatz“); ohne sie
+  // wäre der Stapel falsch. Der Export dafür folgt (docs/adr/oss-union-regelung.md, Schritt 4).
+  if (lines.some((line) => line.taxCode === "OSS")) {
+    throw new DatevExportError(
+      "Der Zeitraum enthält OSS-Umsätze (Fernverkauf an Privatpersonen im EU-Ausland). Dafür kann Haben noch keinen DATEV-Stapel erzeugen: DATEV braucht je Buchung das EU-Land und den Steuersatz.",
+    );
+  }
   const vorgaenge = await datevVorgaenge(entries);
   const storniert = await stornierte(entries.map((e) => e.id));
   const journal = entries.map((e) => {

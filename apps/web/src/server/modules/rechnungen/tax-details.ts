@@ -1,4 +1,4 @@
-import { section4Note, type OutgoingTaxDetails, type TaxTreatment } from "@haben/core";
+import { section4Note, showsTax, type OutgoingTaxDetails, type TaxTreatment } from "@haben/core";
 import { LAENDERCODES } from "@haben/dokumente";
 import { z } from "zod";
 
@@ -36,7 +36,8 @@ export function outgoingTaxColumns(input: { taxTreatment?: TaxTreatment; exempti
   return {
     taxTreatment,
     taxDetails,
-    exemptionReason:
-      taxTreatment === "regulaer" ? "" : (taxTreatment === "steuerfrei" && section4Note(taxDetails?.exemption)) || (input.exemptionReason ?? "").trim(),
+    exemptionReason: showsTax(taxTreatment)
+      ? ""
+      : (taxTreatment === "steuerfrei" && section4Note(taxDetails?.exemption)) || (input.exemptionReason ?? "").trim(),
   };
 }

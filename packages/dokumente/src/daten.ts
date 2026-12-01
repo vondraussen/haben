@@ -1,4 +1,4 @@
-import { documentAllowances, lineAmount, netOf, plainFormattedText, TAX_TREATMENTS, treatmentNote, type Cents } from "@haben/core";
+import { documentAllowances, lineAmount, netOf, plainFormattedText, showsTax, TAX_TREATMENTS, treatmentNote, type Cents } from "@haben/core";
 import { arbeitskostenHinweis } from "./arbeitskosten-hinweis.ts";
 import { unitCodeOf } from "./einheit-code.ts";
 import { isCreditNote, paidInvoicePayment, presentReferences } from "./format.ts";
@@ -78,7 +78,7 @@ export function toEInvoiceData(doc: InvoiceDocument): Invoice {
   const treatment = doc.taxTreatment ?? "regulaer";
   // BR-O-02: bei nicht steuerbaren Umsätzen keine USt-IdNr. von Verkäufer und Käufer
   const outOfScope = TAX_TREATMENTS[treatment].category === "O";
-  const exemption = treatment === "regulaer" ? null : TAX_TREATMENTS[treatment];
+  const exemption = showsTax(treatment) ? null : TAX_TREATMENTS[treatment];
 
   const grossPrices = doc.priceMode === "brutto";
   const priceMode = grossPrices ? "brutto" : "netto";

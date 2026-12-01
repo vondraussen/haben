@@ -1,4 +1,4 @@
-import { PAYMENT_METHODS, PRICE_MODES, RECURRENCE_KEYS, TAX_TREATMENT_KEYS } from "@haben/core";
+import { lineRateProblem, PAYMENT_METHODS, PRICE_MODES, RECURRENCE_KEYS, TAX_TREATMENT_KEYS } from "@haben/core";
 import { z } from "zod";
 import { draftLineSchema } from "./draft-line.ts";
 import { outgoingTaxDetailsSchema } from "./tax-details.ts";
@@ -15,12 +15,16 @@ export const recurringInputSchema = z.object({
   intro: z.string().max(2000).default(""),
   note: z.string().max(2000),
   propertyRetention: z.boolean().default(false),
-  taxTreatment: z.enum(TAX_TREATMENT_KEYS),
+  // OSS braucht Land und Leistungstag je Rechnung; Serienrechnungen kennen beides nicht (docs/adr/oss-union-regelung.md)
+  taxTreatment: z.enum(TAX_TREATMENT_KEYS).refine((value) => value !== "oss_fernverkauf", "Serienrechnungen mit OSS unterstützt Haben noch nicht"),
   exemptionReason: z.string().trim().max(300),
   taxDetails: outgoingTaxDetailsSchema,
   /** Einzelpreise netto oder brutto inkl. USt */
   priceMode: z.enum(PRICE_MODES).default("netto"),
-  lines: z.array(draftLineSchema).min(1, "Mindestens eine Position").max(200),
+  lines: z
+    .array(draftLineSchema.refine((line) => lineRateProblem("regulaer", line.taxRate) === null, "Steuersatz 19, 7 oder 0 %"))
+    .min(1, "Mindestens eine Position")
+    .max(200),
   /** Abstand als Dauer nach ISO 8601, etwa P1W oder P3M (#1691) */
   recurrence: z.enum(RECURRENCE_KEYS, { error: "Intervall nicht unterstützt." }),
   nextDate: isoDate,

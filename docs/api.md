@@ -77,8 +77,8 @@ Jeder Fehler hat dieselbe Form, mit einer deutschen Meldung und bei ungültigen 
 {
   "error": {
     "code": "validation_failed",
-    "message": "Ungültige Eingabe. lines.0.taxRate: Ungültige Option: erwartet eine von 1900|700|0",
-    "issues": [{ "path": "lines.0.taxRate", "message": "Ungültige Option: erwartet eine von 1900|700|0" }]
+    "message": "Ungültige Eingabe. lines.0.taxRate: Ungültige Option: erwartet eine von 1900|700|0, bei OSS ein Satz des Lieferlands",
+    "issues": [{ "path": "lines.0.taxRate", "message": "Ungültige Option: erwartet eine von 1900|700|0, bei OSS ein Satz des Lieferlands" }]
   }
 }
 ```
@@ -126,7 +126,7 @@ Ein Rechnungsentwurf nimmt `buyerOrderReference` (Bestellnummer des Kunden, BT-1
 
 - `exemption`: Vorschrift mit `number` und gegebenenfalls `letter`, etwa `{ "number": "14", "letter": "a" }`. Für eine zugeordnete Vorschrift entsteht der Befreiungshinweis daraus; ein alter Freitext wird nicht als Vorschrift ausgewertet.
 - `ancillary`: `true` oder `false` für einen Hilfsumsatz, `null` für ungeklärt. Das betrifft die Zählung bestimmter Befreiungen im [Gesamtumsatz nach § 19 UStG](auswertungen.md#gesamtumsatz-nach--19-ustg).
-- `foreignPlace`: `null` oder der tatsächliche Leistungsort mit Ländercode und bestätigter Behandlung, etwa `{ "country": "AT", "noForeignVat": true }`. Für ein [umsatzsteuerliches Sondergebiet](umsatzsteuer-sondergebiete.md) ist `postalCode` optional, etwa `{ "country": "DE", "postalCode": "27498", "noForeignVat": true }` für Helgoland. Die Kundenanschrift ersetzt diese ausdrückliche Prüfung nicht; änderst du den Ort, bestätigst du die Behandlung neu. `eu_sonstige` setzt einen anderen EU-Leistungsort ohne auszuweisende ausländische Umsatzsteuer voraus; ausländische Steuersätze, OSS und § 19a sind nicht enthalten.
+- `foreignPlace`: `null` oder der tatsächliche Leistungsort (bei `oss_fernverkauf` das Lieferland, Ende der Beförderung, mit `noForeignVat: false`) mit Ländercode und bestätigter Behandlung, etwa `{ "country": "AT", "noForeignVat": true }`. Für ein [umsatzsteuerliches Sondergebiet](umsatzsteuer-sondergebiete.md) ist `postalCode` optional, etwa `{ "country": "DE", "postalCode": "27498", "noForeignVat": true }` für Helgoland. Die Kundenanschrift ersetzt diese ausdrückliche Prüfung nicht; änderst du den Ort, bestätigst du die Behandlung neu. `eu_sonstige` setzt einen anderen EU-Leistungsort ohne auszuweisende ausländische Umsatzsteuer voraus; Ausländische Steuersätze gibt es nur mit `oss_fernverkauf` (nur Rechnungen und Angebote, Satz des Lieferlands in `taxRate`, Leistungstag aus `serviceTo`, `serviceFrom` oder `issueDate`); § 19a ist nicht enthalten.
 - `assetDisposal`: `true` beim Verkauf eines Wirtschaftsguts des Anlagevermögens, sonst `false`.
 
 Ohne `taxDetails` wird beim Anlegen `null` gespeichert; ein `PATCH` ohne Feld behält die gespeicherte Zuordnung, `null` hebt sie auf. Fehlende Angaben bleiben in der Gesamtumsatz-Auswertung ungeklärt. Beim Festschreiben gelten dieselben Prüfungen wie im Editor, einschließlich der Kleinunternehmer-Sperren.

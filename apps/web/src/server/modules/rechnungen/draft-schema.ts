@@ -6,7 +6,9 @@ import {
   lineDiscountProblem,
   parseExchangeRate,
   PRICE_MODES,
+  lineRateProblem,
   skontoProblem,
+  showsTax,
   TAX_TREATMENT_KEYS,
   type PriceMode,
   type TaxTreatment,
@@ -89,6 +91,10 @@ export const draftSchema = z
       const problem = lineDiscountProblem(line);
       if (problem) ctx.addIssue({ code: "custom", message: `Position ${i + 1}: ${problem}`, path: ["lines", i, "discount"] });
     });
+    d.lines.forEach((line, i) => {
+      const problem = lineRateProblem(d.taxTreatment, line.taxRate);
+      if (problem) ctx.addIssue({ code: "custom", message: `Position ${i + 1}: ${problem}`, path: ["lines", i, "taxRate"] });
+    });
     const discountProblem = documentDiscountProblem(d.lines, d.discount);
     if (discountProblem) ctx.addIssue({ code: "custom", message: discountProblem, path: ["discount"] });
   })
@@ -111,5 +117,5 @@ export type LineInput = DraftInput["lines"][number] & { deductionOf?: string };
 
 /** Ohne Steuerausweis gibt es keine Bruttopreise: dort sind netto und brutto gleich */
 export function effectivePriceMode(input: { priceMode?: PriceMode | undefined; taxTreatment?: TaxTreatment | undefined }): PriceMode {
-  return (input.taxTreatment ?? "regulaer") === "regulaer" ? (input.priceMode ?? "netto") : "netto";
+  return showsTax(input.taxTreatment ?? "regulaer") ? (input.priceMode ?? "netto") : "netto";
 }

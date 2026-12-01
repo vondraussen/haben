@@ -45,7 +45,7 @@ export type TaxCategoryCode = "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
 /** Steuerkategorie (UNTDID 5305): Behandlung der Rechnung, sonst S bzw. Z für den Nullsatz */
 export function taxCategory(doc: InvoiceDocument, rate: number): TaxCategoryCode {
   const treatment = doc.taxTreatment ?? "regulaer";
-  if (treatment !== "regulaer") return TAX_TREATMENTS[treatment].category;
+  if (treatment !== "regulaer" && treatment !== "oss_fernverkauf") return TAX_TREATMENTS[treatment].category;
   return rate === 0 ? "Z" : "S";
 }
 

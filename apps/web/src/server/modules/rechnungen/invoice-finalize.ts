@@ -55,6 +55,10 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
       "Abschlags- und Schlussrechnungen mit Bauleistung im Inland (§ 13b UStG) unterstützt Haben noch nicht; stell eine Rechnung über die erbrachte Leistung",
     );
   }
+  // Bei einer Anzahlung entsteht die Steuer des Bestimmungslandes mit der Zahlung; das bildet Haben mit OSS noch nicht ab
+  if (invoice.taxTreatment === "oss_fernverkauf" && invoice.variant !== null) {
+    issues.push("Abschlags- und Schlussrechnungen mit OSS unterstützt Haben noch nicht; stell eine Rechnung über die gelieferte Ware");
+  }
   if (invoice.advanceType === "teilleistung") {
     if (!invoice.serviceFrom) issues.push("Leistungsdatum der erbrachten Teilleistung fehlt");
     if ((invoice.serviceTo ?? invoice.serviceFrom ?? "") > invoice.issueDate) issues.push("Die Teilleistung ist am Rechnungsdatum noch nicht erbracht");
@@ -155,6 +159,8 @@ async function quoteIssues(invoice: Invoice, quoteId: string, lines: InvoiceLine
 function currencyIssues(invoice: Invoice, lines: InvoiceLine[], company: Company): string[] {
   const issues: string[] = [];
   if (invoice.variant) issues.push("Abschlags- und Schlussrechnungen gibt es nur in Euro");
+  // Die OSS-Steuererklärung rechnet mit dem EZB-Kurs des letzten Quartalstags; das bildet Haben noch nicht ab
+  if (invoice.taxTreatment === "oss_fernverkauf") issues.push("Rechnungen mit OSS gibt es vorerst nur in Euro");
   // Bei Ist-Versteuerung ist das Entgelt mit dem Kurs des Monats umzurechnen, in dem es vereinnahmt wird (Abschn. 16.4
   // UStAE); Haben rechnet mit dem Kurs der Rechnung. Ohne deutsche Umsatzsteuer (Leistung an ein Unternehmen im Ausland,
   // § 13b, steuerfrei) spielt das keine Rolle, mit deutscher Steuer wäre die Voranmeldung um die Kursänderung falsch.

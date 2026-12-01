@@ -13,7 +13,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
  */
 
 /** Steuerschlüssel einer Erlöszeile (revenueTaxCode) */
-const ERLOES_SCHLUESSEL = new Set(["USt19", "USt7", "frei", "RC", "RC13bBau", "Drittland", "Steuerfrei", "IGL", "Ausfuhr", "KU"]);
+const ERLOES_SCHLUESSEL = new Set(["USt19", "USt7", "frei", "RC", "RC13bBau", "Drittland", "Steuerfrei", "IGL", "Ausfuhr", "KU", "OSS"]);
 
 export interface BelegZeile {
   zeitraum: string;
@@ -66,7 +66,7 @@ export async function belegZeilen(year: number, q: Db | Tx = db): Promise<BelegZ
   const result: BelegZeile[] = [];
   for (const entry of entries) {
     const a = ACCOUNTS[entry.kontenrahmen as Kontenrahmen];
-    const steuerkonten = new Set<string>([...Object.values(a.ust), ...Object.values(a.ustNichtFaellig)]);
+    const steuerkonten = new Set<string>([...Object.values(a.ust), ...Object.values(a.ustNichtFaellig), a.ustOss]);
     const eigene = lines.filter((l) => l.entryId === entry.id);
     // Reine Umbuchung zwischen „Umsatzsteuer“ und „nicht fällig“: Steuer, die eine Korrektur erst mit der Rückzahlung
     // mindert (#853, advance-vat.ts); sie ist keine Buchung der Rechnung selbst

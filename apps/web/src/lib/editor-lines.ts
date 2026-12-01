@@ -13,7 +13,10 @@ import {
   parseEuro,
   parseQuantity,
   type Discount,
+  type BasisPoints,
   type InvoiceLineInput,
+  ossSaetze,
+  type TaxTreatment,
   type QuoteLineKind,
 } from "@haben/core";
 import type { DraftInput } from "../server/modules/rechnungen/index.ts";
@@ -28,7 +31,7 @@ export interface LineState {
   quantity: string;
   unit: string;
   unitPrice: string;
-  taxRate: 1900 | 700 | 0;
+  taxRate: BasisPoints;
   /** Positionsrabatt wie eingegeben, „10 %“ oder „50,00“ */
   discount: string;
   /** Nur im Angebot: optional oder Alternative zur Hauptposition davor */
@@ -71,7 +74,7 @@ export function toLineState(line: EditorLine): LineState {
 }
 
 /** Leere Zeile mit Einheit und Satz der letzten */
-export const emptyLine = (unit: string, taxRate: 1900 | 700 | 0): LineState => ({
+export const emptyLine = (unit: string, taxRate: BasisPoints): LineState => ({
   key: nextKey++,
   description: "",
   detail: "",
@@ -191,4 +194,13 @@ export function positionenFehler(lines: readonly (PositionsEingabe & { key: numb
       return POSITIONS_FELDER.map((feld) => [positionsSchluessel(line.key, feld), fehler[feld]]);
     }),
   );
+}
+
+/** „19 %“, „13,5 %“ */
+export const rateLabel = (rate: BasisPoints) => `${String(rate / 100).replace(".", ",")} %`;
+
+/** Sätze in der Auswahl einer Position: bei OSS die des Lieferlands, sonst 19, 7 und 0 %; ein vorhandener anderer Satz bleibt sichtbar */
+export function lineRateOptions(treatment: TaxTreatment, country: string | undefined, current: BasisPoints): BasisPoints[] {
+  const rates: BasisPoints[] = treatment === "oss_fernverkauf" ? [...ossSaetze(country)] : [1900, 700, 0];
+  return rates.includes(current) ? rates : [current, ...rates];
 }

@@ -1,3 +1,4 @@
+import { TAX_RATES } from "./invoice.ts";
 import type { BasisPoints } from "./money.ts";
 import type { OutgoingTaxDetails } from "./outgoing-tax.ts";
 import { vatTerritory } from "./vat-territories.ts";
@@ -95,6 +96,14 @@ export const TAX_TREATMENTS = {
 
 export type TaxTreatment = keyof typeof TAX_TREATMENTS;
 
+/** Behandlungen mit Steuerausweis: Satz je Position, Bruttopreise möglich, Steuerzeilen auf der Rechnung. Alle anderen stehen auf 0 %. */
+export const showsTax = (treatment: TaxTreatment): boolean => treatment === "regulaer" || treatment === "oss_fernverkauf";
+
+/** Warum eine Position diesen Satz bei dieser Behandlung nicht tragen darf, null = in Ordnung; das Land bei OSS prüft `treatmentIssues` */
+export function lineRateProblem(treatment: TaxTreatment, rate: BasisPoints): string | null {
+  return treatment === "oss_fernverkauf" || (TAX_RATES as readonly number[]).includes(rate) ? null : `Steuersatz ${rate / 100} % gibt es nur bei OSS`;
+}
+
 /** Mitgliedstaaten der EU als Ländercode nach ISO 3166-1 (Griechenland GR; in der USt-IdNr. EL) */
 export const EU_COUNTRIES: ReadonlySet<string> = new Set([
   "AT",
@@ -168,15 +177,17 @@ export function treatmentIssues(
     exemptionReason?: string | null;
     /** Storno oder Korrektur: übernimmt die USt-IdNr. der festgeschriebenen Rechnung, die sich nicht mehr berichtigen lässt */
     correctsInvoice?: boolean;
-    /** Nur bei OSS: Land, in dem die Beförderung endet (nicht die Rechnungsanschrift), und Leistungstag (JJJJ-MM-TT) */
-    oss?: { country?: string; postalCode?: string; date: string } | null;
+    /** Nur bei OSS: Leistungstag (JJJJ-MM-TT); das Land, in dem die Beförderung endet, steht in `foreignPlace` */
+    serviceDate?: string;
   },
 ): string[] {
   if (treatment === "regulaer") return [];
   const issues: string[] = [];
   if (treatment === "oss_fernverkauf") {
     // Sätze des Bestimmungslandes: die Prüfung steht in oss-saetze.ts, die übrigen Behandlungen laufen mit 0 %
-    return input.oss ? ossIssues({ ...input.oss, rates: input.rates }) : ["Für OSS fehlen das Land, in dem die Beförderung endet, und der Leistungstag"];
+    const place = input.foreignPlace;
+    if (!place?.country || !input.serviceDate) return ["Für OSS fehlen das Land, in dem die Beförderung endet, und der Leistungstag"];
+    return ossIssues({ country: place.country, postalCode: place.postalCode, date: input.serviceDate, rates: input.rates });
   }
   if (input.rates.some((rate) => rate !== 0)) issues.push("Bei der gewählten Umsatzsteuer müssen alle Positionen 0 % haben");
   const country = input.buyerCountry?.toUpperCase();
